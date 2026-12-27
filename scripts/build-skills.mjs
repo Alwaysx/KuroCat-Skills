@@ -64,7 +64,7 @@ const FORBIDDEN_PATTERNS = [
   { name: 'external script/link http(s)', re: /<(?:script|link|iframe|object|embed)\b[^>]*(?:src|href)\s*=\s*["']https?:/i },
 ];
 
-const MAX_PACK_BYTES = 2 * 1024 * 1024; // 2 MB cap per skill package
+const MAX_PACK_BYTES = 10 * 1024 * 1024; // 10 MB cap per skill package
 
 function sha256Hex(str) {
   return crypto.createHash('sha256').update(str, 'utf8').digest('hex');

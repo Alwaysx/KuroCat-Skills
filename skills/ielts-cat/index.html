@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>烤鸭猫 · 雅思贴猫词屋</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="theme-dark mode-study" data-busy="0">
+    <!-- Toast & SR -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ============ 态 1：主学习卡片 (440 × 570) ============ -->
+    <section id="shell-main" class="shell-card">
+      <!-- 顶部栏（右上 126px 留给宿主不可伪造 Esc 胶囊，绝不遮挡按钮） -->
+      <header class="topbar">
+        <div class="topbar-head">
+          <button id="btn-deck-pill" class="brand-pill" type="button" title="切换词书与话题">
+            <span class="duck-badge" aria-hidden="true">🦆</span>
+            <span class="brand-text">
+              <strong id="top-title">烤鸭猫 · 雅思贴猫词屋</strong>
+              <small id="top-deck-sub">Band 7 核心 · 2,127词</small>
+            </span>
+          </button>
+        </div>
+        <div class="tool-ribbon">
+          <button id="btn-to-ticker" class="tool-btn" type="button" title="折叠成摸鱼词条 (Ctrl+M)">⚡ 摸鱼条</button>
+          <button id="btn-to-atlas" class="tool-btn" type="button" title="19 话题词汇星图">🌌 星图</button>
+          <button id="btn-to-report" class="tool-btn" type="button" title="今日战绩与猫咪打卡海报">🏆 海报</button>
+          <button id="btn-theme" class="tool-btn" type="button" title="切换暗夜星图 / 牛津纸卡主题">☀️ 纸卡</button>
+          <button id="btn-to-setup" class="tool-btn" type="button" title="词书、音效与生词本设置">⚙️ 词书</button>
+          <button id="btn-busy" class="tool-btn subtle" type="button" title="先忙：半透明鼠标穿透 (Ctrl+B)">🫣 先忙</button>
+        </div>
+      </header>
+
+      <!-- ===== 子视图 A：核心学习区 ===== -->
+      <main id="view-study" class="view-pane">
+        <!-- 题型速切条 -->
+        <div class="mode-strip" id="mode-strip" role="tablist" aria-label="练习模式">
+          <button class="mode-tab on" data-mode="smart" type="button">✨ FSRS智能</button>
+          <button class="mode-tab" data-mode="type" type="button">⌨️ 跟打</button>
+          <button class="mode-tab" data-mode="dictate" type="button">🎧 听写</button>
+          <button class="mode-tab" data-mode="paraphrase" type="button">🔄 同义替换</button>
+          <button class="mode-tab" data-mode="cloze" type="button">📖 语境</button>
+        </div>
+
+        <!-- 词卡核心舞台 -->
+        <div class="stage-box" id="stage-box">
+          <!-- 元信息条 -->
+          <div class="meta-row">
+            <div class="meta-left">
+              <span id="badge-cefr" class="tag-pill tag-cefr">B2</span>
+              <span id="badge-topic" class="tag-pill tag-topic">
+                <i id="topic-dot" class="dot"></i><em id="topic-name">教育学术</em>
+              </span>
+              <span id="badge-fsrs" class="tag-pill tag-fsrs">新词</span>
+            </div>
+            <div class="meta-right">
+              <button id="btn-accent" class="accent-btn" type="button" title="切换英音 / 美音">🇬🇧</button>
+              <button id="btn-speak" class="ipa-btn" type="button" title="朗读发音 (Tab) · 摸猫猫也可朗读">
+                <span class="spk-ico">🔊</span>
+                <span id="word-ipa">/ˈmɪtɪɡeɪt/</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 打字/听写/语境区域 -->
+          <div id="panel-typing" class="exercise-area">
+            <div id="cloze-prompt" class="cloze-prompt" hidden></div>
+
+            <div id="word-slots-wrap" class="word-slots-wrap" tabindex="0" title="直接敲键盘输入单词">
+              <div id="word-slots" class="word-slots" aria-label="单词拼写槽"></div>
+              <input id="hidden-input" class="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="输入单词" />
+            </div>
+
+            <div id="hint-banner" class="hint-banner" hidden></div>
+            <div id="word-meaning" class="word-meaning">v. 缓解；减轻；缓和</div>
+          </div>
+
+          <!-- 同义替换 4 选 1 区域 -->
+          <div id="panel-para" class="exercise-area" hidden>
+            <div class="para-header">
+              <span class="para-kicker">雅思同义替换 · PARAPHRASE</span>
+              <div class="para-stem">
+                <span id="para-source" class="para-source">worsen</span>
+                <span class="para-arrow">→</span>
+                <span id="para-zh" class="para-zh">使恶化；加剧</span>
+              </div>
+              <div id="para-clue" class="para-clue">选出最地道的雅思高分替换词（按 1–4 键秒选）</div>
+            </div>
+            <div id="para-options" class="para-options"></div>
+          </div>
+
+          <!-- 词汇精讲卡片（搭配 / 同义链 / 雅思例句 / 易混提示） -->
+          <div id="detail-box" class="detail-box">
+            <div id="detail-syn-row" class="detail-row" hidden>
+              <span class="d-label">同义</span>
+              <div id="detail-syns" class="chip-wrap"></div>
+            </div>
+            <div id="detail-col-row" class="detail-row" hidden>
+              <span class="d-label">搭配</span>
+              <div id="detail-cols" class="d-text"></div>
+            </div>
+            <div id="detail-ex-row" class="detail-ex" hidden>
+              <div id="detail-ex-en" class="ex-en"></div>
+              <div id="detail-ex-zh" class="ex-zh"></div>
+            </div>
+            <div id="detail-tip-row" class="detail-tip" hidden>
+              <span>💡</span>
+              <span id="detail-tip"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 操作条（答题中） -->
+        <div id="action-bar-play" class="action-bar">
+          <button id="btn-hint" class="act-btn" type="button">💡 提示 <kbd>?</kbd></button>
+          <button id="btn-replay" class="act-btn" type="button">🔊 朗读 <kbd>Tab</kbd></button>
+          <button id="btn-reveal" class="act-btn" type="button">👀 看答案</button>
+          <button id="btn-skip" class="act-btn ghost" type="button">⏭ 换一词</button>
+        </div>
+
+        <!-- FSRS 记忆评分条（答完/揭晓后滑出） -->
+        <div id="action-bar-rate" class="rate-bar" hidden>
+          <div class="rate-head">
+            <span id="rate-status-text" class="rate-ok">✨ 拼写完美！按 FSRS 记住节奏：</span>
+            <span class="rate-tip"><kbd>Enter</kbd> 默认「记住」</span>
+          </div>
+          <div class="rate-grid">
+            <button class="rate-btn r1" data-rate="1" type="button">
+              <strong>忘了 <kbd>1</kbd></strong><small id="ivl-1">5m</small>
+            </button>
+            <button class="rate-btn r2" data-rate="2" type="button">
+              <strong>模糊 <kbd>2</kbd></strong><small id="ivl-2">12h</small>
+            </button>
+            <button class="rate-btn r3" data-rate="3" type="button">
+              <strong>记住 <kbd>3</kbd></strong><small id="ivl-3">3d</small>
+            </button>
+            <button class="rate-btn r4" data-rate="4" type="button">
+              <strong>秒杀 <kbd>4</kbd></strong><small id="ivl-4">8d</small>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ===== 子视图 B：19 话题词汇星图 ===== -->
+      <section id="view-atlas" class="view-pane" hidden>
+        <div class="sub-header">
+          <div>
+            <h3>🌌 雅思 19 话题词汇星图</h3>
+            <p class="sub-desc">每掌握一词点亮一颗星 · 点击星座直接特训该话题</p>
+          </div>
+          <button class="back-btn" data-back="study" type="button">返回学习</button>
+        </div>
+        <div class="atlas-canvas-wrap">
+          <canvas id="atlas-canvas" width="408" height="252"></canvas>
+          <div id="atlas-tooltip" class="atlas-tooltip" hidden></div>
+        </div>
+        <div class="atlas-summary">
+          <span>已点亮 <strong id="atlas-lit-count">0</strong> / <span id="atlas-total-count">7,298</span> 颗星</span>
+          <button id="btn-atlas-all" class="mini-pill" type="button">全部话题</button>
+        </div>
+        <div id="atlas-topic-grid" class="atlas-topic-grid"></div>
+      </section>
+
+      <!-- ===== 子视图 C：词书、语音、白噪音与生词本设置 ===== -->
+      <section id="view-setup" class="view-pane scroll-pane" hidden>
+        <div class="sub-header">
+          <div>
+            <h3>⚙️ 词书与伴学配置</h3>
+            <p class="sub-desc">7,298 离线词库 + 自定义生词本导入</p>
+          </div>
+          <button class="back-btn" data-back="study" type="button">完成</button>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">雅思词书档位</label>
+          <div id="cfg-decks" class="chip-grid"></div>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">新词出词顺序</label>
+          <div id="cfg-order" class="chip-row">
+            <button class="opt-chip" data-order="random" type="button">🎲 全库随机</button>
+            <button class="opt-chip" data-order="alpha" type="button">🔤 顺序 (A→Z)</button>
+          </div>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">每日学习目标</label>
+          <div id="cfg-goals" class="chip-row">
+            <button class="opt-chip" data-goal="10" type="button">10 词</button>
+            <button class="opt-chip" data-goal="20" type="button">20 词</button>
+            <button class="opt-chip" data-goal="35" type="button">35 词</button>
+            <button class="opt-chip" data-goal="50" type="button">50 词</button>
+          </div>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">离线白噪音 &amp; 音频体验</label>
+          <div class="chip-row" id="cfg-ambient">
+            <button class="opt-chip" data-amb="off" type="button">🔇 关闭</button>
+            <button class="opt-chip" data-amb="rain" type="button">🌧️ 图书馆雨声</button>
+            <button class="opt-chip" data-amb="cafe" type="button">☕ 深夜咖啡馆</button>
+          </div>
+          <div class="toggle-grid">
+            <label class="toggle-item"><input id="opt-voice" type="checkbox" checked /><span>自动英/美音朗读</span></label>
+            <label class="toggle-item"><input id="opt-sfx" type="checkbox" checked /><span>机械键盘 &amp; 连击音效</span></label>
+            <label class="toggle-item"><input id="opt-cursor-prop" type="checkbox" /><span>光标烤鸭羽毛笔</span></label>
+          </div>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">关窗后猫头顶定时冒泡抽考</label>
+          <div class="chip-row" id="cfg-reminder">
+            <button class="opt-chip" data-rem="0" type="button">关闭</button>
+            <button class="opt-chip" data-rem="25" type="button">每 25 分钟</button>
+            <button class="opt-chip" data-rem="45" type="button">每 45 分钟</button>
+            <button class="opt-chip" data-rem="60" type="button">每 60 分钟</button>
+          </div>
+        </div>
+
+        <div class="cfg-block">
+          <label class="cfg-label">个人生词本 &amp; 数据管理（纯本地）</label>
+          <div class="file-btn-row">
+            <button id="btn-import-words" class="sec-btn" type="button">📥 导入生词本 (TXT/CSV)</button>
+            <button id="btn-export-wrong" class="sec-btn" type="button">📤 导出错词本 (TSV)</button>
+          </div>
+          <p id="custom-deck-hint" class="cfg-footnote">支持每行一个英文单词或 <code>word[Tab]释义</code>，自动匹配内置 7,298 词音标例句。</p>
+        </div>
+
+        <div class="cfg-credit">
+          词库数据源自 <strong>Word Atlas contributors</strong>（CC BY 4.0），经离线压缩与雅思同义替换增强。100% 纯离线零联网。
+        </div>
+      </section>
+
+      <!-- ===== 子视图 D：今日战绩与实拍猫咪打卡海报 ===== -->
+      <section id="view-report" class="view-pane scroll-pane" hidden>
+        <div class="sub-header">
+          <div>
+            <h3>🏆 烤鸭战绩与日签海报</h3>
+            <p class="sub-desc">实拍你正在养的猫，一键导出上岸打卡图</p>
+          </div>
+          <button class="back-btn" data-back="study" type="button">返回学习</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <small>今日完成</small>
+            <strong id="rep-today">0 / 20</strong>
+          </div>
+          <div class="kpi-card">
+            <small>今日正确率</small>
+            <strong id="rep-acc">100%</strong>
+          </div>
+          <div class="kpi-card">
+            <small>连续打卡</small>
+            <strong id="rep-streak">1 天</strong>
+          </div>
+          <div class="kpi-card">
+            <small>烤鸭段位</small>
+            <strong id="rep-band" class="gold">Band 5.5</strong>
+          </div>
+        </div>
+
+        <div class="heat-box">
+          <div class="heat-head">
+            <span>近 28 天屠鸭日历</span>
+            <span id="rep-mastered">已掌握 0 词 · 待复习 0</span>
+          </div>
+          <div id="heat-grid" class="heat-grid"></div>
+        </div>
+
+        <div class="poster-box">
+          <canvas id="poster-canvas" width="900" height="1180"></canvas>
+        </div>
+
+        <div class="poster-actions">
+          <button id="btn-refresh-poster" class="sec-btn" type="button">📸 重拍猫猫</button>
+          <button id="btn-copy-poster" class="sec-btn" type="button">📋 复制海报</button>
+          <button id="btn-save-poster" class="pri-btn" type="button">💾 保存 PNG</button>
+        </div>
+      </section>
+
+      <!-- 底部常驻状态栏 -->
+      <footer class="footer-bar">
+        <div class="foot-left">
+          <div class="prog-wrap" title="今日学习进度">
+            <div class="prog-track"><div id="foot-prog-fill" class="prog-fill"></div></div>
+            <span id="foot-prog-txt">0 / 20</span>
+          </div>
+          <span id="foot-due" class="foot-due" title="FSRS 到期需复习词汇">待复习 0</span>
+        </div>
+        <div class="foot-right">
+          <button id="btn-order-quick" class="foot-order-btn" type="button" title="切换新词出词顺序：全库随机 / A→Z 顺序">🎲 随机</button>
+          <button id="btn-ambient-quick" class="foot-mini-btn" type="button" title="一键开关离线图书馆雨声">🌧️</button>
+          <span id="foot-streak" class="streak-pill" hidden>🔥 0</span>
+          <span id="foot-band" class="band-pill">Band 5.5</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ============ 态 2：极简摸鱼词条 (428 × 98) ============ -->
+    <section id="shell-ticker" class="ticker-card" hidden>
+      <div class="ticker-main">
+        <div class="ticker-top">
+          <span class="ticker-duck">🦆</span>
+          <strong id="tk-word" class="tk-word">mitigate</strong>
+          <span id="tk-ipa" class="tk-ipa">/ˈmɪtɪɡeɪt/</span>
+          <span id="tk-cefr" class="tk-cefr">C1</span>
+        </div>
+        <div class="ticker-sub">
+          <span id="tk-zh" class="tk-zh">v. 缓解；减轻</span>
+          <span id="tk-syn" class="tk-syn" hidden>≈ alleviate · ease</span>
+        </div>
+      </div>
+      <div class="ticker-ops">
+        <button id="tk-speak" class="tk-btn" type="button" title="朗读发音">🔊</button>
+        <button id="tk-ok" class="tk-btn good" type="button" title="认识：记入 FSRS">✓</button>
+        <button id="tk-no" class="tk-btn warn" type="button" title="不熟：稍后重考">✗</button>
+        <button id="tk-expand" class="tk-btn accent" type="button" title="展开学习卡">⤢</button>
+      </div>
+      <div class="ticker-bar"><div id="tk-bar-fill" class="ticker-bar-fill"></div></div>
+    </section>
+
+    <!-- ============ 态 3：先忙穿透唤醒条 / Esc 暂停卡 ============ -->
+    <div id="busy-pill" class="busy-pill" hidden>
+      <span class="busy-dot"></span>
+      <span id="busy-pill-txt">先忙穿透中 · 悬停此处或摸摸猫唤醒</span>
+    </div>
+
+    <section id="shell-paused" class="paused-card" hidden>
+      <div class="paused-ico">🦆</div>
+      <h4 id="paused-title">烤鸭猫已收起</h4>
+      <p id="paused-desc">猫猫回到原位休息，进度已离线保存。</p>
+      <button id="btn-resume" class="pri-btn" type="button">继续背雅思词</button>
+    </section>
+  </div>
+
+  <script src="./words.js"></script>
+  <script src="./fsrs.js"></script>
+  <script src="./skill.js"></script>
+</body>
+</html>

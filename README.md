@@ -13,10 +13,11 @@
 3. **零按键内容记录**：统计类技能只能读取 Rust 内核脱敏后的每小时数字聚合，**绝不接触任何按键字符、密码框或窗口标题**。
 4. **SHA-256 强校验 + 多源加速**：客户端安装技能码（如 `KCS-DAILY-STATS`）时自动按 `kurocat.org → 腾讯云 CNB 国内镜像 → GitHub Raw` 容灾拉取，并校验 `registry.json` 中的 SHA-256 哈希。
 
-## 已收录技能（共 65 款）
+## 已收录技能（共 66 款）
 
 | 技能 | 技能码 | 版本 / API | 说明 | 作者 | 源码 |
 | --- | --- | --- | --- | --- | --- |
+| 🦆 烤鸭猫 · 雅思贴猫词屋 (`ielts-cat`) | `KCS-IELTS-CAT` | v1.0.0 · API v3 | 贴在桌面小猫身旁的纯离线雅思词汇伴学屋：内置 7,298 雅思分级词库（CC BY 4.0）、FSRS v4.5 间隔重复、全库随机/A→Z 顺序切换、跟打/听写/同义替换/语境四种题型、单行摸鱼轮播词条、19 话题星图、离线雨声白噪音与实拍猫咪烤鸭日签海报 | KuroCat | [skills/ielts-cat](skills/ielts-cat) |
 | ✈️ 奶油云岛飞行棋 (`cream-flight`) | `KCS-CREAM-FLIGHT` | v1.0.0 · API v3 | 社区 书香共创：手绘风 `stage-overlay` 透明双人飞行棋（52 格航线、同色跳格、+12 跨海飞跃、叠机拦截与泡泡盾/起飞券/如意骰/顺风翼四大道具），含纸飞机光标挂件与桌宠视线联动，支持串门联机与单人 AI | 书香 | [skills/cream-flight](skills/cream-flight) |
 | ❄️ 雪境双猫·雪人保卫战 (`snowman-guard`) | `KCS-SNOWMAN-GUARD` | v1.0.0 · API v3 | 社区 小曲共创：雪原双猫雪仗三局两胜，双方阵地各站三只雪人，真实猫爪蓄力抛雪球砸耐久、裂痕塌陷、支持盲盒直匹与雪境 AI 陪练 | 小曲 | [skills/snowman-guard](skills/snowman-guard) |
 | 🦁 双猫斗兽棋 (`dual-jungle-chess`) | `KCS-DUAL-JUNGLE` | v1.0.2 · API v3 | 社区 百里共创：经典 7×9 河流斗兽棋（鼠克象、同级可互吃、鼠游泳、狮虎跳河、陷阱与兽穴），双方真实猫爪落子、支持悔棋换先、盲盒直匹与三档单人 AI（简单/中等/地狱） | 百里 | [skills/dual-jungle-chess](skills/dual-jungle-chess) |
@@ -107,7 +108,7 @@
    - 目录 `skills/<skill-id>/` 必须与 `manifest.id` 一致（`^[a-z0-9][a-z0-9-]{2,48}$`），包含 `manifest.json`、`icon.svg`、`index.html`、`style.css`、`skill.js`、`README.md`（并支持在 `index.html` 内联同目录额外 `./*.js` 与 `./*.css` 模块）；
    - 技能码 `code` 全局唯一，须符合 `^KCS-[A-Z0-9-]{3,32}$`（如 `KCS-DAILY-STATS`）；
    - `schemaVersion: 1`，`apiVersion: 1`、`2` 或 `3`（使用桌面互动玩具 / 透明实景舞台 / 4K-6K 音游 / 双猫联机权限须设为 `apiVersion: 3` 且 `minClientVersion: "5.2.7"`，完整手册见 **[docs/API-V3.md](docs/API-V3.md)**），标准 SemVer `version` 与 `minClientVersion`；
-   - `index.html` 须显式引用 `./style.css` 与 `./skill.js`；单个打包产物上限 **2 MB**，单技能隔离存储上限 **512 KB**，支持 `media-src data: blob:` 离线 WebAudio/Canvas/WebGL；支持全部 **3 种窗口形态（`manifest.window.mode`）**：
+   - `index.html` 须显式引用 `./style.css` 与 `./skill.js`；单个打包产物上限 **10 MB**，单技能隔离存储上限 **512 KB**，支持 `media-src data: blob:` 离线 WebAudio/Canvas/WebGL；支持全部 **3 种窗口形态（`manifest.window.mode`）**：
      - `"panel"`（默认标准窗口，`240..960 × 110..960`）；
      - `"interactive"`（API v3 悬浮迷你胶囊，固定 `340×46` 带不可伪造 `Esc` 退出，iframe 隐藏 `1×1`）；
      - `"stage-overlay"`（API v3 + 需 `pet.stage`，`220..1280 × 160..900` 透明无边框置顶画布，支持动态贴合桌宠位置与按需鼠标透传，右上角带不可伪造 `Esc` 退出胶囊）。
