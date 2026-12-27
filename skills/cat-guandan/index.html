@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四猫掼蛋 · 奶油布丁猫猫牌桌</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="gd-app" class="gd-app">
+    <!-- Top HUD Bar: Butter-Cream Pudding Banner + Golden Star Wildcard + Glossy Candy Buttons -->
+    <header class="gd-topbar">
+      <div class="gd-topbar-left">
+        <span id="gd-room-pill" class="gd-room-pill solo">单人 2v2</span>
+        <button id="gd-btn-match" class="gd-top-pill match" type="button" title="一键匹配在线牌友，匹配期间可继续单人练牌">🎲 匹配牌友</button>
+        <label id="gd-ai-fallback-wrap" class="gd-ai-fallback-chip" title="勾选后匹配满 8 秒无真人自动拉 AI 先开打并持续招人；取消勾选则一直等待真人牌友">
+          <input id="gd-chk-ai-fallback" type="checkbox" checked />
+          <span>AI兜底</span>
+        </label>
+        <button id="gd-btn-pair-mode" class="gd-top-pill hidden" type="button" title="切换2人联机阵营">🤝 同队</button>
+        <button id="gd-btn-invite" class="gd-top-pill accent hidden" type="button" title="邀请串门好友开局">🎮 邀请</button>
+        <button id="gd-btn-solo" class="gd-top-pill hidden" type="button" title="切回单人AI练习">单人</button>
+        <div id="gd-wallet-group" class="gd-wallet-group">
+          <button id="gd-coin-pill" class="gd-coin-pill" type="button" title="全服通用猫猫币余额（点击查看猫猫币排行榜）">
+            <span class="gd-coin-ico" aria-hidden="true">🪙</span>
+            <strong id="gd-coin-val" class="gd-coin-val">10,000</strong>
+          </button>
+          <button id="gd-btn-relief" class="gd-relief-btn hidden" type="button" title="猫猫币低于 1,000 时可免费领取 1,000 猫猫救济金">🎁 领1000救济金</button>
+        </div>
+      </div>
+
+      <div class="gd-topbar-center">
+        <div class="gd-pudding-banner">
+          <!-- Gleaming Golden Star Wildcard Badge -->
+          <div id="gd-level-chip" class="gd-wild-star-badge" title="本局级牌与红桃逢人配">
+            <svg class="gd-star-bg" viewBox="0 0 84 84" aria-hidden="true">
+              <defs>
+                <linearGradient id="gdStarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FFF5B8" />
+                  <stop offset="45%" stop-color="#FFD452" />
+                  <stop offset="100%" stop-color="#F29E26" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M42 5 C45 5 49 19 52 24 C56 26 72 26 75 30 C77 33 65 44 64 49 C64 54 69 70 65 73 C62 76 47 67 42 67 C37 67 22 76 19 73 C15 70 20 54 20 49 C19 44 7 33 9 30 C12 26 28 26 32 24 C35 19 39 5 42 5 Z"
+                fill="url(#gdStarGrad)"
+                stroke="#FFFDF2"
+                stroke-width="3.2"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="gd-star-label">逢人配</span>
+            <span class="gd-wild-tag">♥<span id="gd-cur-wild">2</span></span>
+            <span id="gd-cur-level" class="gd-sr-only">2</span>
+          </div>
+
+          <div class="gd-brand">
+            <span class="gd-brand-title">四猫掼蛋</span>
+            <span class="gd-round-tag" id="gd-round-tag">第1局</span>
+          </div>
+
+          <div class="gd-scoreboard" aria-label="队伍级数">
+            <div id="gd-score-red" class="gd-score-pill red is-ally-score is-dealer" title="我方当前级数">
+              <span class="gd-team-name">我方</span>
+              <strong id="gd-level-red" class="gd-team-lv">打2</strong>
+              <span id="gd-dealer-red" class="gd-dealer-star" title="当前庄家">★</span>
+            </div>
+            <div id="gd-score-blue" class="gd-score-pill blue is-enemy-score" title="对方当前级数">
+              <span class="gd-team-name">对方</span>
+              <strong id="gd-level-blue" class="gd-team-lv">打2</strong>
+              <span id="gd-dealer-blue" class="gd-dealer-star hidden" title="当前庄家">★</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gd-topbar-right">
+        <button id="gd-btn-tribute" class="gd-top-pill tribute active" type="button" title="开启或关闭进贡/还贡/抗贡">进贡:开</button>
+
+        <button id="gd-btn-lb" class="gd-candy-circle caramel" type="button" title="查看四猫掼蛋全服排行榜">
+          <span class="gd-candy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M7.5 5.5 H16.5 V10.2 C16.5 13 14.5 15.1 12 15.1 C9.5 15.1 7.5 13 7.5 10.2 Z" fill="#FFFDF4" stroke="#A65A0A" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M7.5 7 H5 C5 10.2 6.1 11.7 7.8 11.9 M16.5 7 H19 C19 10.2 17.9 11.7 16.2 11.9" stroke="#FFFDF4" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M12 15.1 V18 M9 18.6 H15" stroke="#FFFDF4" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="9.8" r="1.7" fill="#F29E26"/>
+            </svg>
+          </span>
+          <span class="gd-candy-cap">排行</span>
+        </button>
+
+        <button id="gd-btn-sort-top" class="gd-candy-circle mint" type="button" title="切换按点数竖列 / 炸弹置左理牌 (快捷键 S)">
+          <span class="gd-candy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="5" width="9" height="13" rx="2.4" fill="#FFFFFF" stroke="#228B72" stroke-width="1.6"/>
+              <rect x="10.5" y="6.5" width="9.5" height="13.5" rx="2.4" fill="#FFFDF4" stroke="#228B72" stroke-width="1.6"/>
+              <path d="M15.2 10.6 C14.1 12 13 13 13 14.1 A2.2 2.2 0 0 0 17.4 14.1 C17.4 13 16.3 12 15.2 10.6 Z" fill="#2CA385"/>
+            </svg>
+          </span>
+          <span class="gd-candy-cap">理牌</span>
+        </button>
+
+        <button id="gd-btn-rules" class="gd-candy-circle berry" type="button" title="查看掼蛋规则与牌型大小">
+          <span class="gd-candy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4.5 7 C4.5 5.9 5.4 5.2 6.5 5.3 C8.9 5.5 11.1 6.2 12 7.4 C12.9 6.2 15.1 5.5 17.5 5.3 C18.6 5.2 19.5 5.9 19.5 7 V17.2 C19.5 18 18.8 18.6 18 18.6 C15.6 18.6 13.4 19.1 12 20 C10.6 19.1 8.4 18.6 6 18.6 C5.2 18.6 4.5 18 4.5 17.2 Z" fill="#FFFFFF" stroke="#B63C62" stroke-width="1.5" stroke-linejoin="round"/>
+              <line x1="12" y1="7.4" x2="12" y2="19.6" stroke="#E06288" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="gd-candy-cap">规则</span>
+        </button>
+
+        <button id="gd-btn-mute" class="gd-candy-circle sky" type="button" title="开关音效" aria-label="开关音效">
+          <span class="gd-candy-icon" aria-hidden="true">
+            <svg class="gd-svg-sound-on" viewBox="0 0 24 24" fill="none">
+              <path d="M10 16.2 V7.6 L18 5.8 V14.2" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="8" cy="16.5" r="2.7" fill="#FFFFFF"/>
+              <circle cx="16" cy="14.5" r="2.7" fill="#FFFFFF"/>
+            </svg>
+            <svg class="gd-svg-sound-off" viewBox="0 0 24 24" fill="none">
+              <path d="M10 16.2 V7.6 L18 5.8 V14.2" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+              <circle cx="8" cy="16.5" r="2.4" fill="#FFFFFF" opacity="0.55"/>
+              <circle cx="16" cy="14.5" r="2.4" fill="#FFFFFF" opacity="0.55"/>
+              <line x1="5" y1="5" x2="19" y2="19" stroke="#FF5A73" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="gd-candy-cap">音效</span>
+        </button>
+
+        <button id="gd-btn-restart" class="gd-candy-circle sunny" type="button" title="重新开始新赛季">
+          <span class="gd-candy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M18.2 12 A6.2 6.2 0 1 1 16.2 7.4" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M16.8 4.4 L17.3 8.4 L13.3 8.1" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="gd-candy-cap">重开</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Incomplete-Room Table AI Fill / Recruit / Standby Strip -->
+    <div id="gd-room-strip" class="gd-room-strip hidden" role="status">
+      <div class="gd-strip-left">
+        <span id="gd-strip-status" class="gd-strip-status">🪑 3 真猫 + 1 AI 猫（3缺1）</span>
+        <span id="gd-strip-notice" class="gd-strip-notice hidden"></span>
+      </div>
+      <div class="gd-strip-actions">
+        <button id="gd-btn-redeal-new" class="gd-strip-btn redeal hidden" type="button" title="立即重新洗牌发全新一局，让候补真猫顶替 AI 直接上桌（不点则打完本局后自动上桌）">🔄 重发让新猫上桌</button>
+        <button id="gd-btn-ai-style" class="gd-strip-btn ghost hidden" type="button" title="切换 AI 牌风（精明 AI / 休闲 AI）">🧠 精明 AI</button>
+        <button id="gd-btn-ai-fill" class="gd-strip-btn ai hidden" type="button" title="立即由 AI 补齐空位开局">🤖 补 AI 开局</button>
+        <button id="gd-btn-recruit" class="gd-strip-btn recruit hidden" type="button" title="开放房间招募在线真猫补位">📣 招真猫补位</button>
+        <span id="gd-recruit-guest-pill" class="gd-strip-pill hidden"></span>
+      </div>
+    </div>
+
+    <!-- Incoming Visit Invite Banner -->
+    <div id="gd-invite-banner" class="gd-invite-banner hidden" role="alert">
+      <span id="gd-invite-text">🎮 好友邀请你来一局四猫掼蛋！</span>
+      <div class="gd-invite-actions">
+        <button id="gd-invite-accept" class="gd-btn primary sm" type="button">加入牌桌</button>
+        <button id="gd-invite-decline" class="gd-btn ghost sm" type="button">稍后</button>
+      </div>
+    </div>
+
+    <!-- Chunky 3D Squishy Apricot-Pudding Toybox Table Frame -->
+    <div class="gd-table-shell">
+      <div class="gd-felt-surface" aria-hidden="true">
+        <div class="gd-corner-dots gd-dots-tl"></div>
+        <div class="gd-corner-dots gd-dots-tr"></div>
+        <div class="gd-corner-dots gd-dots-bl"></div>
+        <div class="gd-corner-dots gd-dots-br"></div>
+
+        <div class="gd-felt-oval">
+          <!-- Floating Pastel Stars -->
+          <svg class="gd-felt-stars" viewBox="0 0 900 420" preserveAspectRatio="none">
+            <path d="M98 76 L102 66 L106 76 L116 80 L106 84 L102 94 L98 84 L88 80 Z" fill="#82C9FA" opacity="0.82"/>
+            <path d="M158 46 L161 38 L164 46 L172 49 L164 52 L161 60 L158 52 L150 49 Z" fill="#FFA6BA" opacity="0.88"/>
+            <circle cx="132" cy="64" r="3.6" fill="#FFD96A" opacity="0.9"/>
+            <path d="M776 312 L780 301 L784 312 L795 316 L784 320 L780 331 L776 320 L765 316 Z" fill="#FFD664" opacity="0.92"/>
+            <path d="M742 284 L745 277 L748 284 L755 287 L748 290 L745 297 L742 290 L735 287 Z" fill="#83CAFA" opacity="0.82"/>
+            <circle cx="806" cy="272" r="3.2" fill="#FFA6BA" opacity="0.85"/>
+          </svg>
+
+          <!-- Faint Smiling Cat-Face SVG Watermarks -->
+          <div class="gd-felt-watermark">
+            <svg class="gd-wm-cats" viewBox="0 0 420 120" aria-hidden="true">
+              <!-- Left Outline Smiling Cat -->
+              <g transform="translate(36, 16)" opacity="0.34" fill="none" stroke="#85C2A9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 42 L16 14 L38 26 Q52 22 66 26 L88 14 L86 42 Q88 76 52 78 Q16 76 18 42 Z"/>
+                <circle cx="38" cy="46" r="2.8" fill="#85C2A9" stroke="none"/>
+                <circle cx="66" cy="46" r="2.8" fill="#85C2A9" stroke="none"/>
+                <path d="M46 54 Q52 60 58 54"/>
+                <path d="M8 46 L20 48 M6 55 L19 55 M96 46 L84 48 M98 55 L85 55"/>
+              </g>
+              <!-- Right Happy Winking Cat -->
+              <g transform="translate(278, 12)" opacity="0.34">
+                <path d="M18 44 L16 14 L38 26 Q54 22 70 26 L92 14 L90 44 Q92 78 54 80 Q16 78 18 44 Z" fill="#A5D8C3"/>
+                <path d="M22 46 Q24 72 54 74 Q84 72 86 46 Q68 50 54 34 Q40 50 22 46 Z" fill="#E6F8EE"/>
+                <path d="M35 48 Q40 42 45 48 M63 48 Q68 42 73 48" fill="none" stroke="#6AA990" stroke-width="3" stroke-linecap="round"/>
+                <path d="M48 56 Q54 62 60 56" fill="none" stroke="#6AA990" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M100 22 L110 15 M103 34 L114 33" stroke="#85C2A9" stroke-width="3" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Pastel Mint Table Arena -->
+      <main class="gd-arena">
+        <!-- Top Seat (Teammate: visual pos 2) -->
+        <section id="gd-seat-v2" class="gd-seat gd-seat-top is-ally" data-vpos="2">
+          <div class="gd-seat-unit horizontal">
+            <div class="gd-seat-visual">
+              <div class="gd-avatar-wrap">
+                <svg class="gd-ear-frame" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 45 C10 30 10 14 15 10 C20 6 29 14 33 19 Q40 16 47 19 C51 14 60 6 65 10 C70 14 70 30 68 45 C68 64 56 74 40 74 C24 74 12 64 12 45 Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/></svg>
+                <div class="gd-avatar" data-slot="avatar"></div>
+                <span class="gd-turn-ring"></span>
+                <span class="gd-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">AI</span>
+                <span class="gd-medal hidden" data-slot="medal"></span>
+              </div>
+              <div class="gd-ribbon">
+                <span class="gd-seat-tag team-red" data-slot="tag">队友</span>
+                <span class="gd-seat-name" data-slot="name">白团子</span>
+                <span class="gd-ribbon-dot">·</span>
+                <span class="gd-count-pill" data-slot="count">27张</span>
+              </div>
+            </div>
+            <div class="gd-cardback-fan top-fan" data-slot="cardback" aria-hidden="true"></div>
+            <div class="gd-speech hidden" data-slot="speech"></div>
+          </div>
+        </section>
+        <div id="gd-played-v2" class="gd-played-zone gd-played-top"></div>
+
+        <!-- Left Seat (Opponent: visual pos 3) -->
+        <section id="gd-seat-v3" class="gd-seat gd-seat-left is-enemy" data-vpos="3">
+          <div class="gd-seat-unit vertical">
+            <div class="gd-avatar-wrap">
+              <svg class="gd-ear-frame" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 45 C10 30 10 14 15 10 C20 6 29 14 33 19 Q40 16 47 19 C51 14 60 6 65 10 C70 14 70 30 68 45 C68 64 56 74 40 74 C24 74 12 64 12 45 Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/></svg>
+              <div class="gd-avatar" data-slot="avatar"></div>
+              <span class="gd-turn-ring"></span>
+              <span class="gd-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">AI</span>
+              <span class="gd-medal hidden" data-slot="medal"></span>
+            </div>
+            <div class="gd-ribbon">
+              <span class="gd-seat-tag team-blue" data-slot="tag">对手</span>
+              <span class="gd-seat-name" data-slot="name">大橘猫</span>
+              <span class="gd-ribbon-dot">·</span>
+              <span class="gd-count-pill" data-slot="count">27张</span>
+            </div>
+            <div class="gd-cardback-fan side-fan" data-slot="cardback" aria-hidden="true"></div>
+            <div class="gd-speech hidden" data-slot="speech"></div>
+          </div>
+        </section>
+        <div id="gd-played-v3" class="gd-played-zone gd-played-left"></div>
+
+        <!-- Right Seat (Opponent: visual pos 1) -->
+        <section id="gd-seat-v1" class="gd-seat gd-seat-right is-enemy" data-vpos="1">
+          <div class="gd-seat-unit vertical">
+            <div class="gd-avatar-wrap">
+              <svg class="gd-ear-frame" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 45 C10 30 10 14 15 10 C20 6 29 14 33 19 Q40 16 47 19 C51 14 60 6 65 10 C70 14 70 30 68 45 C68 64 56 74 40 74 C24 74 12 64 12 45 Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/></svg>
+              <div class="gd-avatar" data-slot="avatar"></div>
+              <span class="gd-turn-ring"></span>
+              <span class="gd-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">AI</span>
+              <span class="gd-medal hidden" data-slot="medal"></span>
+            </div>
+            <div class="gd-ribbon">
+              <span class="gd-seat-tag team-blue" data-slot="tag">对手</span>
+              <span class="gd-seat-name" data-slot="name">奶牛猫</span>
+              <span class="gd-ribbon-dot">·</span>
+              <span class="gd-count-pill" data-slot="count">27张</span>
+            </div>
+            <div class="gd-cardback-fan side-fan" data-slot="cardback" aria-hidden="true"></div>
+            <div class="gd-speech hidden" data-slot="speech"></div>
+          </div>
+        </section>
+        <div id="gd-played-v1" class="gd-played-zone gd-played-right"></div>
+
+        <!-- Center Table Info + Tribute Floating Bar + Comic VFX Banner -->
+        <div class="gd-center-hub">
+          <div id="gd-turn-banner" class="gd-turn-banner">轮到你出牌 · 自由领先</div>
+          <div id="gd-tribute-bar" class="gd-tribute-bar hidden">
+            <div id="gd-tribute-msg" class="gd-tribute-msg">🎁 进贡阶段</div>
+            <button id="gd-btn-tribute-confirm" class="gd-btn gold sm" type="button" disabled>确认选牌</button>
+          </div>
+        </div>
+
+        <div id="gd-vfx-banner" class="gd-vfx-banner hidden" aria-live="polite">
+          <svg class="gd-vfx-confetti" viewBox="0 0 320 96" aria-hidden="true">
+            <path d="M26 42 L31 28 L36 42 L50 47 L36 52 L31 66 L26 52 L12 47 Z" fill="#FFD95E"/>
+            <path d="M286 24 L290 13 L294 24 L305 28 L294 32 L290 43 L286 32 L275 28 Z" fill="#C996FF"/>
+            <path d="M56 18 L66 28" stroke="#FF8EB0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M254 68 L266 58" stroke="#7ED4FA" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="44" cy="72" r="4.5" fill="#7DE0C8"/>
+            <circle cx="278" cy="64" r="5" fill="#FFA4BD"/>
+            <circle cx="24" cy="22" r="3.5" fill="#7ED4FA"/>
+            <circle cx="300" cy="48" r="3.5" fill="#FFE074"/>
+          </svg>
+          <span id="gd-vfx-icon" class="gd-vfx-icon">💣</span>
+          <span id="gd-vfx-text" class="gd-vfx-text">炸弹！</span>
+        </div>
+
+        <!-- Bottom Seat's Played Cards (Your play: visual pos 0) -->
+        <div id="gd-played-v0" class="gd-played-zone gd-played-bottom"></div>
+      </main>
+
+      <!-- Action Dock Floating Inside Lower Mint Felt -->
+      <section class="gd-action-dock">
+        <div class="gd-dock-left">
+          <div id="gd-seat-v0" class="gd-self-badge is-ally" data-vpos="0">
+            <div class="gd-avatar-wrap self-wrap">
+              <svg class="gd-ear-frame" viewBox="0 0 80 80" aria-hidden="true"><path d="M12 45 C10 30 10 14 15 10 C20 6 29 14 33 19 Q40 16 47 19 C51 14 60 6 65 10 C70 14 70 30 68 45 C68 64 56 74 40 74 C24 74 12 64 12 45 Z" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/></svg>
+              <div class="gd-avatar" data-slot="avatar"></div>
+              <span class="gd-turn-ring"></span>
+              <span class="gd-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">AI</span>
+              <span class="gd-medal hidden" data-slot="medal"></span>
+            </div>
+            <div class="gd-ribbon self-ribbon">
+              <span class="gd-seat-tag team-red hidden" data-slot="tag">我</span>
+              <span class="gd-seat-name" data-slot="name">小黑猫</span>
+              <span class="gd-ribbon-dot">·</span>
+              <span class="gd-count-pill" data-slot="count">27张</span>
+            </div>
+            <span id="gd-stats-mini" class="gd-stats-mini">0胜 0负</span>
+            <div class="gd-speech hidden" data-slot="speech"></div>
+          </div>
+        </div>
+
+        <div class="gd-dock-center">
+          <button id="gd-btn-pass" class="gd-btn pass" type="button" title="本轮不出 (快捷键 P)">不出</button>
+          <button id="gd-btn-hint" class="gd-btn hint" type="button" title="智能提示可出牌型 (快捷键 H)">提示</button>
+          <button id="gd-btn-play" class="gd-btn play" type="button" title="打出选中牌型 (快捷键 空格)" disabled>出牌</button>
+          <button id="gd-btn-sf" class="gd-btn sf" type="button" title="一键选出手牌中的同花顺">同花顺</button>
+          <button id="gd-btn-sort" class="gd-btn util" type="button" title="切换按点数竖列 / 炸弹置左理牌 (快捷键 S)">理牌</button>
+          <button id="gd-btn-clear" class="gd-btn util clear hidden" type="button" title="清空当前选中手牌 (右键空白亦可)">清空</button>
+        </div>
+
+        <div class="gd-dock-right">
+          <div class="gd-emotes" aria-label="快捷喊话">
+            <button class="gd-emote-btn" type="button" data-emote="pass_ok" title="向队友示意顺牌">顺走</button>
+            <button class="gd-emote-btn" type="button" data-emote="bomb" title="提示炸掉对手">炸他</button>
+            <button class="gd-emote-btn" type="button" data-emote="hurry" title="催促出牌">快出</button>
+            <button class="gd-emote-btn" type="button" data-emote="gg" title="点赞配合">合作</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 27-Card Vertical-Column Hand Tray -->
+    <section id="gd-hand-tray" class="gd-hand-tray" aria-label="我的手牌">
+      <div id="gd-hand-columns" class="gd-hand-columns"></div>
+    </section>
+
+    <!-- Round Settlement Modal (Bright Cream-Pudding Toybox Style) -->
+    <div id="gd-settlement-modal" class="gd-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="gd-modal-card settlement">
+        <div class="gd-modal-head">
+          <span id="gd-settle-badge" class="gd-settle-badge">我方胜利</span>
+          <h2 id="gd-settle-title" class="gd-modal-title">双下大胜！+3 级</h2>
+          <p id="gd-settle-sub" class="gd-modal-sub">我方升级：打 2 → 打 5</p>
+        </div>
+        <div id="gd-settle-ranks" class="gd-settle-ranks"></div>
+        <div id="gd-settle-tribute-note" class="gd-settle-note">下局规则：双下进贡（若对方持双大王可抗贡）</div>
+        <div id="gd-settle-coin-box" class="gd-settle-coin-box">
+          <div id="gd-settle-coin-delta" class="gd-settle-coin-delta">🪙 +0 猫猫币 · 余额 10,000</div>
+          <button id="gd-settle-relief-btn" class="gd-relief-btn settle hidden" type="button" title="猫猫币不足 1,000，点击立即领取 1,000 猫猫救济金">🎁 领取 1,000 救济金</button>
+        </div>
+        <button id="gd-settle-lb-banner" class="gd-settle-lb-banner hidden" type="button" title="点击查看全服猫猫币排行榜">
+          <span class="gd-settle-lb-icon">🏆</span>
+          <span id="gd-settle-lb-text" class="gd-settle-lb-text">正在同步全服排行…</span>
+          <span class="gd-settle-lb-arrow">查看榜单 ›</span>
+        </button>
+        <div class="gd-modal-foot">
+          <button id="gd-btn-next-round" class="gd-btn gold lg" type="button">继续下一局</button>
+          <button id="gd-btn-new-season" class="gd-btn pass" type="button">重开打 2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Reference Modal (Bright Cream-Pudding Toybox Style) -->
+    <div id="gd-rules-modal" class="gd-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="gd-modal-card rules">
+        <div class="gd-rules-header">
+          <h2>📖 正宗四猫掼蛋规则速查</h2>
+          <button id="gd-rules-close" class="gd-close-x" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="gd-rules-body">
+          <div class="gd-rule-block">
+            <h3>1. 牌力与红桃逢人配</h3>
+            <p>两副牌共 108 张，每人 27 张，对家同队（我方天蓝队 vs 对方蜜桃队）。单牌大小：<strong>大王 &gt; 小王 &gt; 当前级牌 &gt; A &gt; K &gt; … &gt; 2</strong>。</p>
+            <p>两张<strong>红桃级牌</strong>（带金框 <span class="inline-wild">配</span> 标识）为万能「逢人配」，可变成除大小王外的任意花色与点数，配炸弹、配同花顺样样精通！</p>
+          </div>
+          <div class="gd-rule-block">
+            <h3>2. 官方炸弹阶梯（核心必记）</h3>
+            <p class="gd-bomb-ladder">4炸 &lt; 5炸 &lt; <strong class="hi">同花顺</strong> &lt; 6炸 &lt; 7炸 &lt; 8炸 &lt; 天王炸(4王)</p>
+            <p>基础牌型：单张、对子、三张、三带二（不可带对王）、五张顺子（A2345 最小，10JQKA 最大）、木板（三连对）、钢板（二连三）。</p>
+          </div>
+          <div class="gd-rule-block">
+            <h3>3. 接风、升级与进贡/抗贡</h3>
+            <p><strong>接风</strong>：玩家出完最后一张牌，其余三家均不出时，由其<strong>对家队友直接接风自由出牌</strong>。</p>
+            <p><strong>升级与过A</strong>：头游所在队获胜。双下（头游+二游）<strong>+3 级</strong>，单下（头游+三游）<strong>+2 级</strong>，头游+末游 <strong>+1 级</strong>；A 必打，<strong>过A须队友非末游</strong>（双下或单下夺冠，连续3次打A不过退回打2）。</p>
+            <p><strong>进贡/抗贡</strong>：双下由三、四游各进最大非配牌（头游收更大那张；两张贡牌同大时，按逆时针由头游下家进给头游并领出），单下由末游进牌，受贡方还一张 ≤10 非级牌，最大进贡方先出。进贡方合计持<strong>两张大王</strong>即可「抗贡」，免贡并由头游先出。</p>
+          </div>
+          <div class="gd-rule-block tip">
+            <h3>4. 匹配补位与快捷操作</h3>
+            <p><strong>单人即玩 &amp; 一键匹配</strong>：单人模式点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动上桌；3缺1 / 2缺2 房间支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中新真猫入房自动候补并在下局接替 AI，猫友掉线自动切换 AI 托管续打不卡局。</p>
+            <p>点击列顶徽章可整列全选（一键选炸弹/对子）；点「同花顺」可一键选中手牌同花顺；按住拖动可滑动选牌；手牌区<strong>右键空白</strong>一键清空；快捷键 <code>Space</code> 出牌 / <code>H</code> 提示 / <code>P</code> 不出 / <code>S</code> 切换理牌。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Leaderboard Modal (Option C Cream-Pudding Toybox Style · Cat Coins Primary) -->
+    <div id="gd-lb-modal" class="gd-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="猫猫币与四猫掼蛋排行榜">
+      <div class="gd-modal-card leaderboard">
+        <div class="gd-lb-header">
+          <div class="gd-lb-title-wrap">
+            <h2 id="gd-lb-title">🏆 全服猫猫币总榜</h2>
+            <span id="gd-lb-source-pill" class="gd-lb-source-pill">🪙 全服实时</span>
+          </div>
+          <div class="gd-lb-head-actions">
+            <button id="gd-lb-refresh" class="gd-lb-refresh" type="button" title="刷新排行榜" aria-label="刷新排行榜">↻</button>
+            <button id="gd-lb-close" class="gd-close-x" type="button" aria-label="关闭">✕</button>
+          </div>
+        </div>
+
+        <div class="gd-lb-controls">
+          <div id="gd-lb-board-tabs" class="gd-lb-board-tabs" role="tablist" aria-label="榜单类型">
+            <button id="gd-lb-board-global" class="gd-lb-tab active" type="button" role="tab" aria-selected="true" data-board="global">🪙 全服总榜</button>
+            <button id="gd-lb-board-game" class="gd-lb-tab" type="button" role="tab" aria-selected="false" data-board="game">♠️ 掼蛋榜</button>
+          </div>
+          <div id="gd-lb-tabs" class="gd-lb-scope-tabs" role="tablist" aria-label="对局范围">
+            <button id="gd-lb-tab-all" class="gd-lb-scope-pill active" type="button" role="tab" aria-selected="true" data-scope="all">全部</button>
+            <button id="gd-lb-tab-online" class="gd-lb-scope-pill" type="button" role="tab" aria-selected="false" data-scope="online">仅联机</button>
+          </div>
+        </div>
+
+        <div class="gd-lb-table-head" aria-hidden="true">
+          <span class="col-rank">名次</span>
+          <span class="col-player">猫猫牌手</span>
+          <span class="col-coins">🪙 猫猫币</span>
+          <span class="col-wr">胜率 / 场次</span>
+          <span id="gd-lb-col-metric" class="col-metric">🏆 过A/双下</span>
+        </div>
+
+        <div id="gd-lb-list" class="gd-lb-list" role="region" aria-live="polite"></div>
+
+        <div id="gd-lb-my-bar" class="gd-lb-my-bar">
+          <div class="gd-lb-my-head">
+            <div class="gd-lb-my-label">我的全服排名</div>
+            <button id="gd-lb-relief-btn" class="gd-relief-btn compact hidden" type="button" title="猫猫币不足 1,000，点击立即领取 1,000 猫猫救济金">🎁 领1000救济金</button>
+          </div>
+          <div id="gd-lb-my-content" class="gd-lb-my-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Pudding-Pop Toast (Above Modals) -->
+    <div id="gd-toast" class="gd-toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./guandan-rules.js"></script>
+  <script src="./skill.js"></script>
+</body>
+</html>

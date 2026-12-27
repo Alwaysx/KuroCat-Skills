@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "cat-guandan",
+  "code": "KCS-CAT-GUANDAN",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minClientVersion": "5.2.8",
+  "author": "KuroCat Official",
+  "license": "MIT",
+  "official": true,
+  "featured": true,
+  "category": "coop",
+  "coopPlayers": {
+    "min": 2,
+    "max": 4,
+    "aiFill": true,
+    "spectator": false
+  },
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "offlineOnly": false,
+  "permissions": [
+    "visit.coop",
+    "pet.meta",
+    "pet.react",
+    "storage.local"
+  ],
+  "window": {
+    "mode": "panel",
+    "width": 960,
+    "height": 700,
+    "resizable": true,
+    "minWidth": 760,
+    "minHeight": 580
+  },
+  "name": {
+    "zh-CN": "四猫掼蛋",
+    "zh-TW": "四貓摜蛋",
+    "en-US": "4-Cat Guandan",
+    "ja-JP": "四猫グアンダン",
+    "ko-KR": "네 고양이 관단",
+    "es-ES": "Guandan de 4 Gatos",
+    "pt-BR": "Guandan dos 4 Gatos",
+    "ru-RU": "Гуаньдань 4 Котов",
+    "de-DE": "4-Katzen-Guandan"
+  },
+  "tagline": {
+    "zh-CN": "正宗两副牌108张2v2掼蛋：红桃逢人配、同花顺压五炸、接风进贡抗贡、竖列理牌与2-4猫实时联机",
+    "zh-TW": "正宗兩副牌108張2v2摜蛋：紅桃逢人配、同花順壓五炸、接風進貢抗貢、豎列理牌與2-4貓即時連線",
+    "en-US": "Authentic 108-card 2v2 Guandan: Heart wildcards, Straight Flush over 5-Bomb, Catch-the-Wind, Tribute/Anti-Tribute, column hand & 2-4 cat online co-op",
+    "ja-JP": "本格108枚2v2グアンダン：ハート万能札、同花順＞5爆弾、接風・進貢/抗貢、縦列手札整理＆2〜4猫オンライン対戦",
+    "ko-KR": "정통 108장 2v2 관단: 하트 와일드카드, 스트레이트 플러시>5폭탄, 접풍·진공/항공, 세로 패 정리 및 2~4고양이 온라인 협동",
+    "es-ES": "Guandan 2v2 auténtico de 108 cartas: comodín de corazones, escalera de color sobre bomba de 5, tributos, mano en columnas y cooperativo 2-4 gatos",
+    "pt-BR": "Guandan 2v2 autêntico de 108 cartas: curinga de copas, straight flush sobre bomba de 5, tributo/antitributo, mão em colunas e coop 2-4 gatos",
+    "ru-RU": "Аутентичный Гуаньдань 2 на 2 (108 карт): червовый джокер-подмена, стрит-флеш сильнее 5-бомбы, дань/отпор и онлайн для 2–4 котов",
+    "de-DE": "Authentisches 108-Karten-2v2-Guandan: Herz-Joker, Straight Flush schlägt 5er-Bombe, Tribut/Anti-Tribut, Spaltenhand & 2-4-Katzen-Koop"
+  },
+  "description": {
+    "zh-CN": "KuroCat 官方出品的皇家猫猫掼蛋俱乐部。完整还原正宗两副牌 108 张 2v2 团队升级规则：支持 2→A 逐级晋升、红桃级牌逢人配（可配同花顺与多炸）、官方炸弹阶梯（4炸＜5炸＜同花顺＜6炸＜7炸＜8炸＜天王炸）、头游断牌队友接风、单下/双下进贡还贡与双大王抗贡。专为 27 张手牌设计的专业竖列理牌与一键炸弹置左，搭配懂配合顺队友的 2v2 智能猫 AI、实时牌型识别、程序化音效，以及 2–4 猫串门联机自动补齐 AI 与点对点加密发牌。",
+    "zh-TW": "KuroCat 官方出品的皇家貓貓摜蛋俱樂部。完整還原正宗兩副牌 108 張 2v2 團隊升級規則：支援 2→A 逐級晉升、紅桃級牌逢人配（可配同花順與多炸）、官方炸彈階梯（4炸＜5炸＜同花順＜6炸＜7炸＜8炸＜天王炸）、頭游斷牌隊友接風、單下/雙下進貢還貢與雙大王抗貢。專為 27 張手牌設計的專業豎列理牌與一鍵炸彈置左，搭配懂配合順隊友的 2v2 智慧貓 AI 與 2–4 貓即時連線。",
+    "en-US": "Official KuroCat Royal Cat Guandan Club featuring complete 108-card 2v2 rules: level progression from 2 to A, Heart Level Wildcards (forming Straight Flushes and Bombs), exact bomb hierarchy (4-Bomb < 5-Bomb < Straight Flush < 6-Bomb+ < Four-Joker Bomb), teammate Catch-the-Wind, single/double Tribute & Return with double Red-Joker Anti-Tribute. Built with an ergonomic vertical-column 27-card hand layout, one-click Bomb/SF sorting, smart cooperative 2v2 cat AI, procedural Web Audio SFX, and 2-4 cat online co-op with host-unicast private hands.",
+    "ja-JP": "KuroCat公式の4猫グアンダン。2組108枚の本格2v2ルール（2→A昇級、ハート級札の万能ワイルドカード、4爆弾＜5爆弾＜同花順＜6爆弾以上＜天王爆弾、接風、進貢・還貢・双大王抗貢）を完全実装。27枚の手札が見やすい縦列整理と爆弾左寄せ、味方連携AI、効果音、2〜4猫オンライン対戦＋AI自動補完に対応。",
+    "ko-KR": "KuroCat 공식 4고양이 관단 클럽. 2벌 108장 정통 2v2 규칙(2→A 승급, 하트 급패 만능 와일드카드, 4폭탄<5폭탄<스트레이트 플러시<6폭탄+<천왕폭탄, 접풍, 진공/환공 및 쌍대왕 항공)을 완벽 구현했습니다. 27장 세로 정렬·폭탄 자동 좌측 배치, 팀워크 AI, 효과음, 2~4고양이 온라인 협동을 지원합니다.",
+    "es-ES": "Club oficial de Guandan 2v2 de KuroCat con las 108 cartas y reglas auténticas: ascenso del 2 al As, comodines de corazones, jerarquía oficial de bombas (4 < 5 < Escalera de Color < 6+ < 4 Comodines), pase de viento al compañero, tributo/devolución y antitributo con doble comodín rojo. Incluye mano en columnas para 27 cartas, orden por bombas, IA cooperativa y multijugador 2-4 gatos.",
+    "pt-BR": "Clube oficial de Guandan 2v2 do KuroCat com 108 cartas e regras autênticas: progressão de nível do 2 ao Ás, curingas de copas, hierarquia oficial de bombas (4 < 5 < Straight Flush < 6+ < 4 Curingas), passe de vento ao parceiro, tributo/devolução e antitributo com dois curingas vermelhos. Traz mão em colunas para 27 cartas, ordenação de bombas, IA cooperativa e online 2-4 gatos.",
+    "ru-RU": "Официальный клуб Гуаньдань 2 на 2 от KuroCat на 108 карт: повышение уровня от 2 до Туза, червовые козыри-подмены, официальная иерархия бомб (4 < 5 < стрит-флеш < 6+ < 4 джокера), перехват хода партнёром, дань/возврат и анти-дань двумя красными джокерами. Удобная колоночная раскладка 27 карт, умный кооперативный ИИ и онлайн на 2–4 котов.",
+    "de-DE": "Offizieller KuroCat-Guandan-Club mit authentischen 108-Karten-2v2-Regeln: Stufenaufstieg von 2 bis Ass, Herz-Level-Joker, offizielle Bomben-Hierarchie (4er < 5er < Straight Flush < 6er+ < 4-Joker-Bombe), Partner-Windfang, Tribut/Rückgabe und Anti-Tribut bei zwei roten Jokern. Mit vertikaler 27-Karten-Spaltenansicht, Bomben-Sortierung, Team-KI und 2-4-Katzen-Online-Koop."
+  },
+  "privacyNote": {
+    "zh-CN": "沙箱内零直连外网；联机发牌采用房主点对点定向发送，仅经宿主安全中继传输纯 ASCII 牌面编码与预设短表情标识，陌生人房间全程零自由文本，战绩仅存于本地隔离存储。",
+    "zh-TW": "沙箱內零直連外網；連線發牌採用房主點對點定向發送，僅經宿主安全中繼傳輸純 ASCII 牌面編碼與預設短表情標識，陌生人房間全程零自由文字，戰績僅存於本機隔離儲存。",
+    "en-US": "Zero direct network access in sandbox. Private hands are unicast by the host via KuroCat's secure relay using compact ASCII card codes and preset emote IDs with zero free text in stranger rooms. Stats stay in local isolated storage.",
+    "ja-JP": "サンドボックス内からの直接通信なし。手札はホストから個別送信され、短いASCIIカードIDと定型スタンプIDのみ安全リレーで送受信。戦績はローカル隔離ストレージのみに保存されます。",
+    "ko-KR": "샌드박스 내 직접 네트워크 통신 없음. 비공개 손패는 호스트가 개별 전송하며 짧은 ASCII 카드 코드와 프리셋 이모트 ID만 안전 중계로 전달됩니다. 전적은 로컬 격리 저장소에만 보관됩니다.",
+    "es-ES": "Sin acceso directo a red en el sandbox. Las manos privadas se envían por unicast del anfitrión usando códigos ASCII cortos de cartas y gestos predefinidos. Las estadísticas se guardan localmente.",
+    "pt-BR": "Sem acesso direto à rede no sandbox. As mãos privadas são enviadas por unicast do anfitrião usando códigos ASCII curtos de cartas e gestos predefinidos. O histórico fica no armazenamento local.",
+    "ru-RU": "Прямой доступ в сеть отключён. Закрытые карты рассылаются хостом адресно через безопасный ретранслятор в виде коротких ASCII-кодов без свободного текста. Статистика хранится локально.",
+    "de-DE": "Kein direkter Netzwerkzugriff in der Sandbox. Private Karten werden per Host-Unicast als kurze ASCII-Codes über das sichere Host-Relay übertragen, ohne Freitext. Statistiken bleiben lokal."
+  }
+}

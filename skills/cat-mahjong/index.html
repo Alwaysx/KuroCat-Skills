@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>四猫麻将 · 4-Cat Mahjong</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Parlor HUD -->
+    <header class="top-bar">
+      <div class="top-left">
+        <div class="brand-badge">
+          <span class="brand-tile-icon" aria-hidden="true">中</span>
+          <span class="brand-title">四猫麻将</span>
+        </div>
+        <button id="btn-mode-picker" class="mode-picker-pill" type="button" aria-haspopup="dialog" title="点击切换 6 大主流麻将玩法">
+          <span class="mp-icon" id="mp-icon">🌶️</span>
+          <span class="mp-label" id="mp-label">四川血战</span>
+          <span class="mp-count" id="mp-count">108张</span>
+          <span class="mp-caret" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <div class="top-center">
+        <div id="room-status-pill" class="room-pill">
+          <span class="room-dot"></span>
+          <span id="room-status-text">单猫练牌 · 1人3AI</span>
+        </div>
+        <button id="btn-match" class="hud-btn hud-btn-match" type="button" title="一键匹配在线牌友，匹配期间可继续单猫练牌">🎲 匹配牌友</button>
+        <label id="ai-fallback-wrap" class="hud-ai-fallback-chip" title="勾选后匹配满 8 秒无真人自动拉 AI 先开打并持续招人；取消勾选则一直等待真人牌友">
+          <input id="chk-ai-fallback" type="checkbox" checked />
+          <span>AI兜底</span>
+        </label>
+        <button id="btn-invite" class="hud-btn hud-btn-gold hidden" type="button" title="邀请串门房间里的猫猫好友一起上桌">邀请开桌</button>
+      </div>
+
+      <div class="top-right">
+        <span id="record-chip" class="record-chip" title="本地累计胜局 / 总局">0胜/0局</span>
+        <span id="coins-pill" class="coins-pill" title="全服通用猫猫币余额（斗地主 / 麻将 / 掼蛋互通）">
+          <span class="coins-icon" aria-hidden="true">🪙</span>
+          <span id="coins-value" class="coins-value">10,000</span>
+        </span>
+        <button id="btn-relief" class="hud-btn hud-btn-relief hidden" type="button" title="猫猫币不足 1,000 时可免费领取 1,000 猫猫救济金">🎁 领1000救济金</button>
+        <button id="btn-lb" class="hud-btn hud-btn-lb" type="button" title="查看猫猫币全服总榜与四猫麻将榜">🏆 排行</button>
+        <button id="btn-rules" class="hud-btn" type="button">规则</button>
+        <button id="btn-sound" class="hud-btn hud-icon-btn" type="button" title="音效开关" aria-label="音效开关">🔊</button>
+        <button id="btn-new-round" class="hud-btn hud-btn-accent" type="button">新一局</button>
+      </div>
+    </header>
+
+    <!-- Incomplete-Room Table AI Fill / Recruit / Standby Strip -->
+    <div id="room-strip" class="room-strip hidden" role="status">
+      <div class="room-strip-left">
+        <span id="strip-status" class="strip-status">🪑 3 真猫 + 1 AI 猫（3缺1）</span>
+        <span id="strip-notice" class="strip-notice hidden"></span>
+      </div>
+      <div class="room-strip-actions">
+        <button id="btn-redeal-new" class="strip-btn strip-btn-redeal hidden" type="button" title="立即重新洗牌发全新一局，让候补真猫顶替 AI 直接上桌（不点则打完本局后自动上桌）">🔄 重发让新猫上桌</button>
+        <button id="btn-ai-style" class="strip-btn strip-btn-ghost hidden" type="button" title="切换 AI 牌风（精明 AI / 休闲 AI）">🧠 精明 AI</button>
+        <button id="btn-ai-fill" class="strip-btn strip-btn-ai hidden" type="button" title="立即由 AI 补齐空位开局">🤖 补 AI 开局</button>
+        <button id="btn-recruit" class="strip-btn strip-btn-recruit hidden" type="button" title="开放房间招募在线真猫补位">📣 招真猫补位</button>
+        <span id="recruit-guest-pill" class="strip-pill hidden"></span>
+      </div>
+    </div>
+
+    <!-- Main Apricot-Pudding 3D Toybox Table -->
+    <main class="parlor-frame">
+      <div class="pudding-bezel">
+      <section class="felt-table" id="felt-table">
+        <!-- Decorative Pastel Polka-Dot Corners & Stitch Mat -->
+        <span class="brass-corner bc-tl" aria-hidden="true"></span>
+        <span class="brass-corner bc-tr" aria-hidden="true"></span>
+        <span class="brass-corner bc-bl" aria-hidden="true"></span>
+        <span class="brass-corner bc-br" aria-hidden="true"></span>
+
+        <!-- Faint Kawaii Smiling Cat & Sparkle Table Watermark -->
+        <svg class="table-watermark" viewBox="0 0 860 580" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <!-- Soft left smiling cat line-art -->
+          <g transform="translate(245, 292) rotate(-8)" opacity="0.24" fill="none" stroke="#6DBCA0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M-44 -14 L-50 -48 L-18 -32 Q0 -38 18 -32 L50 -48 L44 -14 Q52 16 32 34 Q0 48 -32 34 Q-52 16 -44 -14 Z"/>
+            <path d="M-24 -2 Q-16 -10 -8 -2"/>
+            <path d="M8 -2 Q16 -10 24 -2"/>
+            <path d="M-5 8 Q0 14 5 8"/>
+            <path d="M-54 6 L-40 9 M-52 18 L-39 17 M54 6 L40 9 M52 18 L39 17"/>
+          </g>
+          <!-- Soft right happy tabby cat line-art -->
+          <g transform="translate(615, 286) rotate(7)" opacity="0.22" fill="none" stroke="#6DBCA0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M-42 -14 L-48 -46 L-17 -31 Q0 -37 17 -31 L48 -46 L42 -14 Q50 15 30 33 Q0 46 -30 33 Q-50 15 -42 -14 Z"/>
+            <path d="M-23 0 Q-15 -9 -7 0"/>
+            <path d="M7 0 Q15 -9 23 0"/>
+            <path d="M-7 10 Q0 17 7 10"/>
+            <path d="M0 -34 L0 -22 M-10 -32 L-8 -22 M10 -32 L8 -22"/>
+          </g>
+          <!-- Subtle pastel paw prints -->
+          <g fill="#77C9AC" opacity="0.20">
+            <g transform="translate(150, 145) rotate(-18) scale(0.75)">
+              <ellipse cx="0" cy="8" rx="12" ry="9"/>
+              <circle cx="-13" cy="-5" r="4.8"/><circle cx="-4.5" cy="-11" r="5"/>
+              <circle cx="5.5" cy="-11" r="5"/><circle cx="13.5" cy="-5" r="4.8"/>
+            </g>
+            <g transform="translate(715, 425) rotate(16) scale(0.75)">
+              <ellipse cx="0" cy="8" rx="12" ry="9"/>
+              <circle cx="-13" cy="-5" r="4.8"/><circle cx="-4.5" cy="-11" r="5"/>
+              <circle cx="5.5" cy="-11" r="5"/><circle cx="13.5" cy="-5" r="4.8"/>
+            </g>
+          </g>
+          <!-- Cute floating pastel stars & candy dots -->
+          <g opacity="0.85">
+            <path d="M168 106 L171 114 L179 117 L171 120 L168 128 L165 120 L157 117 L165 114 Z" fill="#FF9EB5"/>
+            <path d="M138 148 L140 153 L145 155 L140 157 L138 162 L136 157 L131 155 L136 153 Z" fill="#6EC2FA"/>
+            <circle cx="154" cy="133" r="3.2" fill="#FFD36B"/>
+            <path d="M708 112 L710.5 118 L716.5 120.5 L710.5 123 L708 129 L705.5 123 L699.5 120.5 L705.5 118 Z" fill="#FFD36B"/>
+            <circle cx="688" cy="130" r="3" fill="#FF9EB5"/>
+            <path d="M726 392 L729 400 L737 403 L729 406 L726 414 L723 406 L715 403 L723 400 Z" fill="#FFD166"/>
+            <path d="M702 368 L704 373 L709 375 L704 377 L702 382 L700 377 L695 375 L700 373 Z" fill="#70C4FA"/>
+            <circle cx="716" cy="422" r="3" fill="#FF9EB5"/>
+            <circle cx="145" cy="402" r="3.4" fill="#FFD166"/>
+            <path d="M166 414 L168 419 L173 421 L168 423 L166 428 L164 423 L159 421 L164 419 Z" fill="#7CDFC4"/>
+          </g>
+        </svg>
+
+        <!-- Mode-Specific In-Table Indicator (Riichi Dora / Hongzhong Wildcard / Xueliu / Guangdong) -->
+        <div id="mode-table-widget" class="mode-table-widget hidden" aria-live="polite"></div>
+
+        <!-- Top Seat (rel = 2, 对家) -->
+        <div class="seat-zone seat-top-area" id="seat-zone-2">
+          <div class="cat-seat-card cat-seat-horizontal" id="seat-card-2"></div>
+          <div class="opp-rack-wrap opp-rack-top">
+            <div class="opp-hand opp-hand-top" id="opp-hand-2"></div>
+            <div class="opp-melds opp-melds-top" id="opp-melds-2"></div>
+          </div>
+          <div class="speech-bubble bubble-top hidden" id="bubble-2"></div>
+        </div>
+
+        <!-- Left Seat (rel = 3, 上家) -->
+        <div class="seat-zone seat-left-area" id="seat-zone-3">
+          <div class="cat-seat-card cat-seat-vertical" id="seat-card-3"></div>
+          <div class="opp-rack-wrap opp-rack-side">
+            <div class="opp-hand opp-hand-side" id="opp-hand-3"></div>
+            <div class="opp-melds opp-melds-side" id="opp-melds-3"></div>
+          </div>
+          <div class="speech-bubble bubble-left hidden" id="bubble-3"></div>
+        </div>
+
+        <!-- Center Arena: 4 Discard Rivers + Parlor Compass -->
+        <div class="center-arena" id="center-arena">
+          <div class="river river-top" id="river-2"></div>
+          <div class="river river-left" id="river-3"></div>
+
+          <div class="table-compass" id="table-compass">
+            <!-- Embossed Cream-Apricot Cat Paw Silhouette -->
+            <svg class="compass-paw-bg" viewBox="0 0 140 112" aria-hidden="true">
+              <defs>
+                <linearGradient id="pawPadGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFD88A"/>
+                  <stop offset="100%" stop-color="#F2AE46"/>
+                </linearGradient>
+              </defs>
+              <g fill="url(#pawPadGrad)" opacity="0.34">
+                <ellipse cx="38" cy="30" rx="10.5" ry="13" transform="rotate(-20 38 30)"/>
+                <ellipse cx="58" cy="20" rx="10.5" ry="13" transform="rotate(-7 58 20)"/>
+                <ellipse cx="82" cy="20" rx="10.5" ry="13" transform="rotate(7 82 20)"/>
+                <ellipse cx="102" cy="30" rx="10.5" ry="13" transform="rotate(20 102 30)"/>
+                <path d="M36 68 C36 47, 54 39, 70 39 C86 39, 104 47, 104 68 C104 86, 89 93, 77 89 C72.5 87.5, 67.5 87.5, 63 89 C51 93, 36 86, 36 68 Z"/>
+              </g>
+            </svg>
+            <span class="compass-wind cw-top" id="cw-2">西</span>
+            <span class="compass-wind cw-right" id="cw-1">南</span>
+            <span class="compass-wind cw-bottom" id="cw-0">东</span>
+            <span class="compass-wind cw-left" id="cw-3">北</span>
+            <div class="compass-core">
+              <div class="compass-round" id="compass-round">第1局 · 国标</div>
+              <div class="compass-wall">
+                <span class="compass-wall-label">余牌</span>
+                <strong class="compass-wall-num" id="wall-count">83</strong>
+              </div>
+              <div class="compass-turn-hint" id="compass-turn-hint">轮到你出牌</div>
+            </div>
+          </div>
+
+          <div class="river river-right" id="river-1"></div>
+          <div class="river river-bottom" id="river-0"></div>
+        </div>
+
+        <!-- Right Seat (rel = 1, 下家) -->
+        <div class="seat-zone seat-right-area" id="seat-zone-1">
+          <div class="cat-seat-card cat-seat-vertical" id="seat-card-1"></div>
+          <div class="opp-rack-wrap opp-rack-side">
+            <div class="opp-hand opp-hand-side" id="opp-hand-1"></div>
+            <div class="opp-melds opp-melds-side" id="opp-melds-1"></div>
+          </div>
+          <div class="speech-bubble bubble-right hidden" id="bubble-1"></div>
+        </div>
+
+        <!-- Bottom Player Zone (rel = 0, You) -->
+        <div class="seat-zone seat-bottom-area" id="seat-zone-0">
+          <div class="bottom-controls-row">
+            <div class="bottom-left-tools">
+              <div class="cat-seat-card cat-seat-self" id="seat-card-0"></div>
+              <button id="btn-emote" class="mini-tool-btn" type="button" title="猫咪快捷表情">💬</button>
+              <button id="btn-ting-hint" class="ting-pill hidden" type="button">
+                <span class="ting-pill-dot"></span>
+                <span id="ting-pill-text">听牌</span>
+              </button>
+              <span id="furiten-pill" class="furiten-pill hidden" title="牌河中已有自己听的牌：振听状态不能荣和，仍可自摸胡牌">振听 · 仅自摸</span>
+            </div>
+
+            <div class="bottom-right-actions">
+              <div id="turn-status-pill" class="turn-status-pill">单击选牌，再点出牌</div>
+              <div id="call-bar" class="call-bar hidden" role="group" aria-label="吃碰杠胡操作"></div>
+            </div>
+          </div>
+
+          <div class="hand-stage" id="hand-stage">
+            <div class="self-melds" id="self-melds"></div>
+            <div class="self-hand" id="self-hand"></div>
+          </div>
+
+          <div class="speech-bubble bubble-bottom hidden" id="bubble-0"></div>
+
+          <!-- Floating Chi Picker -->
+          <div id="chi-picker" class="floating-popover chi-picker hidden"></div>
+
+          <!-- Floating Ting Wait Drawer -->
+          <div id="ting-popover" class="floating-popover ting-popover hidden"></div>
+
+          <!-- Floating Quick Emotes Drawer -->
+          <div id="emote-popover" class="floating-popover emote-popover hidden"></div>
+        </div>
+
+        <!-- Center Call Stamp Animation -->
+        <div id="action-flash" class="action-flash hidden" aria-hidden="true">
+          <div class="action-flash-badge" id="action-flash-text">碰!</div>
+          <div class="action-flash-sub" id="action-flash-sub"></div>
+        </div>
+
+        <!-- Floating Invite Banner -->
+        <div id="invite-banner" class="invite-banner hidden">
+          <span id="invite-banner-text">好友邀请你一起打四猫麻将！</span>
+          <div class="invite-banner-btns">
+            <button id="btn-invite-accept" class="ib-btn ib-yes" type="button">上桌</button>
+            <button id="btn-invite-decline" class="ib-btn ib-no" type="button">婉拒</button>
+          </div>
+        </div>
+
+        <!-- Floating Return-to-Settlement Pill -->
+        <button id="btn-reopen-settle" class="reopen-settle-btn hidden" type="button">查看结算单</button>
+
+        <!-- Sichuan / Xueliu Dingque Picker (Centered in arena so bottom hand stays visible!) -->
+        <div id="dingque-overlay" class="dingque-overlay hidden">
+          <div class="dingque-card">
+            <div class="dingque-title" id="dingque-title">四川血战 · 请选择定缺花色</div>
+            <div class="dingque-sub">胡牌时手牌中不能留有缺门花色，下方可对照自己的13张起手牌选择</div>
+            <div class="dingque-btns" id="dingque-btns"></div>
+          </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="toast hidden" role="status"></div>
+      </section>
+      </div>
+    </main>
+
+    <!-- Settlement Modal -->
+    <div id="settle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settle-title">
+      <div class="modal-card settle-card">
+        <div class="settle-header">
+          <div>
+            <h2 id="settle-title" class="settle-title">自摸胡牌!</h2>
+            <p id="settle-subtitle" class="settle-subtitle"></p>
+          </div>
+          <button id="btn-settle-peek" class="modal-close-text" type="button">看牌桌</button>
+        </div>
+        <div id="settle-winners" class="settle-winners"></div>
+        <div id="settle-scores" class="settle-scores"></div>
+        <div id="settle-lb-banner" class="settle-lb-banner hidden" role="status">
+          <div class="settle-lb-info">
+            <div id="settle-coins-line" class="settle-coins-line"></div>
+            <div id="settle-lb-text" class="settle-lb-text"></div>
+          </div>
+          <div class="settle-lb-actions">
+            <button id="btn-settle-relief" class="hud-btn hud-btn-relief settle-relief-btn hidden" type="button">🎁 领取 1,000 救济金</button>
+            <button id="btn-settle-open-lb" class="settle-lb-link" type="button">查看全服榜 ▸</button>
+          </div>
+        </div>
+        <div class="settle-footer">
+          <button id="btn-settle-switch-mode" class="hud-btn" type="button">切换规则</button>
+          <button id="btn-settle-next" class="hud-btn hud-btn-gold settle-primary-btn" type="button">再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6-Mode Pudding Toybox Picker Modal -->
+    <div id="mode-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mode-modal-title">
+      <div class="modal-card mode-modal-card">
+        <div class="rules-header mode-modal-header">
+          <div>
+            <h2 id="mode-modal-title" class="rules-title">🀄 选择麻将玩法 · 6大主流规则</h2>
+            <p class="mode-modal-sub">一键切换立刻开新局 · 支持单猫AI练牌与2–4猫联机自动同步</p>
+          </div>
+          <button id="btn-mode-close" class="modal-close-x" type="button" aria-label="关闭">×</button>
+        </div>
+        <div id="mode-grid" class="mode-grid"></div>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-card rules-card">
+        <div class="rules-header">
+          <h2 id="rules-title" class="rules-title">四猫麻将 · 6大玩法指南</h2>
+          <button id="btn-rules-close" class="modal-close-x" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="rules-tabs">
+          <button class="rules-tab active" type="button" data-rtab="overview">6大玩法总览</button>
+          <button class="rules-tab" type="button" data-rtab="sichuan">血战 &amp; 血流</button>
+          <button class="rules-tab" type="button" data-rtab="hongzhong">红中 &amp; 广东</button>
+          <button class="rules-tab" type="button" data-rtab="riichi">日本立直 &amp; 国标</button>
+          <button class="rules-tab" type="button" data-rtab="coop">联机 &amp; 快捷键</button>
+        </div>
+        <div id="rules-body" class="rules-body"></div>
+      </div>
+    </div>
+
+    <!-- Global Leaderboard Modal (Option C Pudding-Pop · Unified Cat Coins) -->
+    <div id="lb-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+      <div class="modal-card lb-card">
+        <div class="rules-header lb-header">
+          <div class="lb-header-title-wrap">
+            <h2 id="lb-title" class="rules-title">🏆 四猫麻将 · 猫猫币排行榜</h2>
+            <p id="lb-subtitle" class="lb-subtitle">全服通用猫猫币榜 · 斗地主 / 麻将 / 掼蛋互通</p>
+          </div>
+          <div class="lb-header-actions">
+            <button id="btn-lb-refresh" class="modal-close-text lb-refresh-btn" type="button" title="刷新排行榜">↻ 刷新</button>
+            <button id="btn-lb-close" class="modal-close-x" type="button" aria-label="关闭">×</button>
+          </div>
+        </div>
+
+        <div class="lb-toolbar">
+          <div class="lb-board-tabs" role="tablist" aria-label="榜单切换">
+            <button class="lb-board-tab" type="button" role="tab" data-board="global" aria-selected="false">🪙 全服总榜</button>
+            <button class="lb-board-tab active" type="button" role="tab" data-board="game" aria-selected="true">🀄 麻将榜</button>
+          </div>
+          <div class="lb-toolbar-right">
+            <div class="lb-scope-tabs" role="tablist" aria-label="对局范围">
+              <button class="lb-scope-tab active" type="button" role="tab" data-scope="all" aria-selected="true">全部</button>
+              <button class="lb-scope-tab" type="button" role="tab" data-scope="online" aria-selected="false">🐾 仅联机</button>
+            </div>
+            <span id="lb-total-badge" class="lb-total-badge">Top 30</span>
+          </div>
+        </div>
+
+        <div class="lb-mode-pills" id="lb-mode-pills" role="group" aria-label="玩法筛选">
+          <button class="lb-mode-pill" type="button" data-mode="all">全部</button>
+          <button class="lb-mode-pill" type="button" data-mode="sichuan">🌶️ 川麻血战</button>
+          <button class="lb-mode-pill" type="button" data-mode="xueliu">🌊 川麻血流</button>
+          <button class="lb-mode-pill" type="button" data-mode="hongzhong">🀄 红中赖子</button>
+          <button class="lb-mode-pill" type="button" data-mode="guangdong">🐎 广东推倒胡</button>
+          <button class="lb-mode-pill" type="button" data-mode="riichi">⛩️ 日本立直</button>
+          <button class="lb-mode-pill" type="button" data-mode="classic">🎲 国标大众</button>
+        </div>
+
+        <div class="lb-table-head" aria-hidden="true">
+          <span class="lb-col-rank">名次</span>
+          <span class="lb-col-player" id="lb-head-player">雀神猫</span>
+          <span class="lb-col-score">🪙 猫猫币</span>
+          <span class="lb-col-wr">胜率 / 局数</span>
+          <span class="lb-col-extra" id="lb-head-extra">最高番 / 自摸</span>
+        </div>
+
+        <div id="lb-list" class="lb-list" role="list"></div>
+
+        <div id="lb-me-bar" class="lb-me-bar" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./mahjong-rules.js"></script>
+  <script src="./skill.js"></script>
+</body>
+</html>

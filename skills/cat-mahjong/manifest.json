@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "cat-mahjong",
+  "code": "KCS-CAT-MAHJONG",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minClientVersion": "5.2.8",
+  "author": "KuroCat Official",
+  "license": "MIT",
+  "official": true,
+  "featured": true,
+  "category": "coop",
+  "coopPlayers": {
+    "min": 2,
+    "max": 4,
+    "aiFill": true,
+    "spectator": false
+  },
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "offlineOnly": false,
+  "permissions": [
+    "visit.coop",
+    "pet.meta",
+    "pet.react",
+    "storage.local"
+  ],
+  "sourceUrl": "https://github.com/qianyiai/KuroCat-Skills/tree/main/skills/cat-mahjong",
+  "window": {
+    "mode": "panel",
+    "width": 920,
+    "height": 680,
+    "resizable": true,
+    "minWidth": 740,
+    "minHeight": 560
+  },
+  "name": {
+    "zh-CN": "四猫麻将",
+    "zh-TW": "四貓麻將",
+    "en-US": "4-Cat Mahjong",
+    "ja-JP": "四猫マージャン",
+    "ko-KR": "네 고양이 마작",
+    "es-ES": "Mahjong de 4 Gatos",
+    "pt-BR": "Mahjong dos 4 Gatos",
+    "ru-RU": "Маджонг 4 котов",
+    "de-DE": "Vier-Katzen-Mahjong"
+  },
+  "tagline": {
+    "zh-CN": "官方出品：4猫同桌6大主流麻将（四川血战/血流成河/红中赖子/广东推倒胡/日本立直/国标大众），单猫AI练牌与2–4猫串门联机全支持",
+    "zh-TW": "官方出品：4貓同桌6大主流麻將（四川血戰/血流成河/紅中賴子/廣東推倒胡/日本立直/國標大眾），單貓AI練牌與2–4貓串門聯機全支援",
+    "en-US": "Official: 4-cat Mahjong parlor featuring all 6 mainstream modes (Sichuan Blood-Battle, Xueliu Continuous-Hu, Hongzhong Wildcard+Birds, Guangdong Push-Down+Horses, Japanese Riichi+Dora, Classic 136), solo AI & 2–4 player Visit co-op",
+    "ja-JP": "公式：4匹同卓の6大マージャン（四川血戦・血流成河・紅中オールマイティ・広東推倒胡・日本リーチ麻雀・国標136枚）を完全収録！ソロAIから2〜4人串門対戦まで対応",
+    "ko-KR": "공식: 6대 주류 마작 모드(쓰촨 혈전·혈류성하·홍중 와일드카드·광둥 推倒胡·일본 리치 마작·클래식 136패)를 한 번에! 솔로 AI와 2~4인 방문 멀티 지원",
+    "es-ES": "Oficial: mesa de Mahjong para 4 gatos con 6 modos populares (Sichuan Sangriento, Xueliu continuo, Hongzhong comodín, Guangdong con caballos, Riichi japonés con Dora y Clásico 136), solo IA y cooperativo 2–4 gatos",
+    "pt-BR": "Oficial: Mahjong de 4 gatos com 6 modos populares (Sichuan Sangrento, Xueliu contínuo, Hongzhong curinga, Guangdong com cavalos, Riichi japonês com Dora e Clássico 136), treino solo e multiplayer 2–4 gatos",
+    "ru-RU": "Официально: кошачий маджонг с 6 популярными режимами (Сычуань, Сюэлю, Хунчжун с джокером, Гуандун, японский Риичи с Дорой и Классика 136), соло с ИИ и кооператив 2–4 котов",
+    "de-DE": "Offiziell: 4-Katzen-Mahjong mit allen 6 beliebten Modi (Sichuan Blutkampf, Xueliu Dauer-Hu, Hongzhong Joker, Guangdong, Japanisches Riichi mit Dora & Klassik 136), Solo-KI & 2–4-Spieler-Koop"
+  },
+  "description": {
+    "zh-CN": "奶油布丁猫猫麻将馆升级 6 大主流玩法！内置：🌶️ 四川血战到底（108张定缺、刮风下雨、一炮多响、查大叫）、🌊 四川血流成河（108张胡完不离场继续连胡×N）、🀄 红中赖子（112张万能红中、四红中直胡、翻4张抓鸟）、🐎 广东推倒胡（136张不吃牌、翻4张买马）、⛩️ 日本立直麻将（136张雀魂风宝牌指示牌、立直一发、有役才胡与振听守卫）及 🎲 国标大众（136张全能规则）。支持单猫练牌（1人+3只智能猫AI）及2–4猫串门联机自动补AI，房主权威发牌单播防偷看，附实时听牌余张提示与清脆摸打音效。",
+    "zh-TW": "奶油布丁貓貓麻將館升級 6 大主流玩法！內建：🌶️ 四川血戰到底（108張定缺、颳風下雨、一炮多響、查大叫）、🌊 四川血流成河（108張胡完不離場繼續連胡×N）、🀄 紅中賴子（112張萬能紅中、四紅中直胡、翻4張抓鳥）、🐎 廣東推倒胡（136張不吃牌、翻4張買馬）、⛩️ 日本立直麻將（136張寶牌指示牌、立直一發、有役才胡與振聽守衛）及 🎲 國標大眾（136張全能規則）。支援單貓練牌及2–4貓串門聯機自動補AI，附即時聽牌提示與合成牌音。",
+    "en-US": "Step into the Pudding-Pop Cat Mahjong Parlor with ALL 6 mainstream Mahjong modes! Includes: Sichuan Blood-Battle (108-tile Dingque, Kong wind/rain, 3 winners), Sichuan Xueliu Continuous-Hu (108-tile multi-Hu without leaving the table), Hongzhong Wildcard (112-tile universal Red Dragon wildcard, 4-Red instant win, 4-tile Bird bonus), Guangdong Push-Down (136-tile fast no-Chi Hu with 4-tile Horse bonus), Japanese Riichi Mahjong (136-tile Dora indicator, Riichi/Ippatsu, Yaku enforcement & Furiten guard), and Classic 136-tile Mahjong. Play solo with 3 smart AI cats or 2–4 player Visit co-op with host-authoritative unicast hands, live Ting hints, and procedural tile clack SFX.",
+    "ja-JP": "クリームプリン風の猫マージャン館が6大ルールに進化！🌶️四川血戦到底（108枚・定缺・刮風下雨）、🌊四川血流成河（108枚・和了後も続行して連続和了）、🀄紅中ライヅ（112枚・紅中万能オールマイティ・4枚鳥ボーナス）、🐎広東推倒胡（136枚・チー無し・4枚買馬）、⛩️日本リーチ麻雀（136枚・ドラ表示牌・リーチ一発・役あり判定・フリテン対応）、🎲国標136枚を搭載。ソロAI練習から2〜4人串門対戦まで楽しめます。",
+    "ko-KR": "푸딩 스타일 고양이 마작방 6대 주류 모드 완비! 쓰촨 혈전(108패 정결·과풍하우), 쓰촨 혈류성하(108패 화료 후 연속 화료), 홍중 와일드카드(112패 만능 홍중·4홍중 즉시 화료·4장 잡조 보너스), 광둥 推倒胡(136패 치 불가·4장 마권), 일본 리치 마작(136패 도라 표시패·리치/일발·역 필수·후리텐 방지), 클래식 136패까지 모두 지원합니다.",
+    "es-ES": "¡Salón de Mahjong gatuno con los 6 modos principales! Sichuan Batalla Sangrienta (108 fichas), Xueliu continuo (gana varias veces sin salir), Hongzhong comodín (112 fichas con Dragón Rojo universal y bonos de 4 aves), Guangdong (136 fichas sin Chi con bonos de 4 caballos), Riichi japonés (136 fichas con Dora, Riichi, Yaku obligatorio y Furiten) y Clásico de 136 fichas.",
+    "pt-BR": "Salão de Mahjong felino com 6 modos completos! Sichuan Batalha Sangrenta (108 peças), Xueliu contínuo (múltiplas vitórias na mesma rodada), Hongzhong Curinga (112 peças com Dragão Vermelho curinga e bônus de 4 pássaros), Guangdong (136 peças sem Chi com 4 cavalos), Riichi Japonês (136 peças com Dora, Riichi, Yaku e Furiten) e Clássico 136 peças.",
+    "ru-RU": "Кошачий зал маджонга с 6 полноценными режимами: Сычуаньская битва (108 костей), Сюэлю (многократные победы подряд), Хунчжун с красным драконом-джокером (112 костей и 4 бонусных птицы), Гуандун (136 костей без Чи и 4 лошади), японский Риичи (136 костей, Дора, Риичи, обязательный Яку и Фуритэн) и Классика 136 костей.",
+    "de-DE": "Katzen-Mahjong-Salon mit allen 6 beliebten Modi: Sichuan Blutkampf (108 Steine), Xueliu Dauer-Hu (mehrfache Gewinne pro Runde), Hongzhong Joker (112 Steine mit universellem Roten Drachen & 4 Vogel-Boni), Guangdong (136 Steine ohne Chi & 4 Pferde-Boni), Japanisches Riichi (136 Steine mit Dora, Riichi, Yaku-Pflicht & Furiten-Schutz) sowie Klassik 136 Steine."
+  },
+  "privacyNote": {
+    "zh-CN": "沙箱内完全离线，零外网连接，不读取任何按键内容或磁盘文件。权限说明：visit.coop 仅通过宿主安全中继传输短 ASCII 牌面代号、动作枚举与预设表情 ID（房主单播发牌防偷看，陌生人房零自由文本）；pet.meta 仅读取猫咪昵称、品种与头像数据用于牌桌展示；pet.react 仅在胡牌/杠牌时触发桌宠反应；storage.local 仅保存本地战绩、规则偏好与静音设置。",
+    "zh-TW": "沙箱內完全離線，零外網連線，不讀取任何按鍵內容或磁碟檔案。權限說明：visit.coop 僅透過宿主安全中繼傳輸短 ASCII 牌面代號、動作枚舉與預設表情 ID（房主單播發牌防偷看，陌生人房零自由文字）；pet.meta 僅讀取貓咪暱稱、品種與頭像資料用於牌桌展示；pet.react 僅在胡牌／槓牌時觸發桌寵反應；storage.local 僅儲存本機戰績、規則偏好與靜音設定。",
+    "en-US": "Fully offline inside the sandbox with zero external network access, never reading keystrokes or disk paths. Permissions: visit.coop only transmits short ASCII tile tokens, action enums, and preset emote IDs via the host relay (host unicasts private hands to prevent peeking; zero free text in stranger rooms); pet.meta only reads cat name, breed, and avatar data for table seats; pet.react only triggers pet animations on Hu/Kong; storage.local only stores local match stats, mode preference, and mute state.",
+    "ja-JP": "サンドボックス内は完全オフラインで外部通信は一切なく、キー入力やディスクパスを読み取りません。権限：visit.coop は短いASCII牌コード・行動種別・定型スタンプIDのみをホスト経由で送受信（ホストのユニキャスト配牌で覗き見防止、見知らぬルームは自由文字ゼロ）。pet.meta は猫の名前・品種・アバターを座席表示に使用。pet.react は上がり／カン時の反応演出のみ。storage.local は戦績・ルール設定・ミュート状態のみを保存。",
+    "ko-KR": "샌드박스 내 완전 오프라인으로 외부 접속이 없으며 키 입력이나 디스크 경로를 읽지 않습니다. 권한: visit.coop은 짧은 ASCII 패 토큰·동작 코드·프리셋 이모트 ID만 호스트 중계로 전송(방장 유니캐스트 배패로 엿보기 차단, 낯선 방 자유 텍스트 0). pet.meta는 좌석 표시용 이름·품종·아바타만 읽습니다. pet.react는 화료/깡 시 반응만 실행합니다. storage.local은 전적·모드·음소거 설정만 저장합니다.",
+    "es-ES": "Totalmente sin conexión dentro del sandbox y sin leer nunca teclas ni rutas de disco. Permisos: visit.coop solo envía códigos ASCII cortos de fichas, acciones y gestos predefinidos por el relé del host (reparto unicast anti-espionaje, cero texto libre en salas con desconocidos); pet.meta solo lee nombre, raza y avatar para los asientos; pet.react solo activa animaciones al ganar o hacer Kong; storage.local solo guarda estadísticas locales, modo y silencio.",
+    "pt-BR": "Totalmente offline no sandbox, sem acesso externo e sem ler teclas ou caminhos do disco. Permissões: visit.coop transmite apenas códigos ASCII curtos de peças, ações e emotes predefinidos pelo relé do host (distribuição unicast anti-espionagem; zero texto livre com desconhecidos); pet.meta lê apenas nome, raça e avatar para a mesa; pet.react dispara reações ao vencer/fazer Kong; storage.local salva apenas estatísticas, modo e mudo.",
+    "ru-RU": "Полностью офлайн в песочнице, без выхода в сеть и чтения клавиш или диска. Разрешения: visit.coop передаёт только короткие ASCII-токены костей, коды действий и ID эмоций через ретранслятор хоста (юникаст-раздача от хоста, без свободного текста в комнатах с незнакомцами); pet.meta читает имя, породу и аватар для стола; pet.react запускает реакции при Ху/Конге; storage.local хранит только статистику, режим и звук.",
+    "de-DE": "Vollständig offline in der Sandbox ohne externen Netzwerkzugriff und ohne Lesen von Tasten oder Dateipfaden. Berechtigungen: visit.coop überträgt nur kurze ASCII-Stein-Tokens, Aktionscodes und Preset-Emote-IDs über das Host-Relay (Unicast-Verteilung gegen Spicken, kein Freitext in Fremden-Räumen); pet.meta liest nur Name, Rasse und Avatar für den Tisch; pet.react löst Reaktionen bei Hu/Kong aus; storage.local speichert nur Statistik, Modus und Stummschaltung."
+  }
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg-felt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#145842"/>
+      <stop offset="100%" stop-color="#092c20"/>
+    </linearGradient>
+    <linearGradient id="tile-ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf7"/>
+      <stop offset="100%" stop-color="#efe4cc"/>
+    </linearGradient>
+    <linearGradient id="tile-jade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22996e"/>
+      <stop offset="100%" stop-color="#125c41"/>
+    </linearGradient>
+    <linearGradient id="gold-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6d57a"/>
+      <stop offset="100%" stop-color="#b6812c"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#bg-felt)" stroke="url(#gold-rim)" stroke-width="4"/>
+  <rect x="12" y="12" width="104" height="104" rx="20" fill="none" stroke="#f6d57a" stroke-opacity="0.22" stroke-width="1.5"/>
+  <!-- Peeking KuroCat silhouette behind tiles -->
+  <g transform="translate(64, 34)">
+    <path d="M-24 10 L-29 -12 L-10 -2 Q0 -7 10 -2 L29 -12 L24 10 Z" fill="#181a20"/>
+    <path d="M-22 3 L-25 -7 L-14 -1 Z" fill="#e89bb0" opacity="0.72"/>
+    <path d="M22 3 L25 -7 L14 -1 Z" fill="#e89bb0" opacity="0.72"/>
+    <ellipse cx="-10" cy="4" rx="4.2" ry="3.8" fill="#fbbf24"/>
+    <ellipse cx="10" cy="4" rx="4.2" ry="3.8" fill="#fbbf24"/>
+    <circle cx="-9.5" cy="4" r="1.9" fill="#111318"/>
+    <circle cx="10.5" cy="4" r="1.9" fill="#111318"/>
+    <circle cx="-10.8" cy="2.6" r="0.9" fill="#ffffff"/>
+    <circle cx="9.2" cy="2.6" r="0.9" fill="#ffffff"/>
+  </g>
+  <!-- Back tilted mahjong tile (left) -->
+  <g transform="translate(36, 77) rotate(-11)">
+    <rect x="-22" y="-30" width="44" height="60" rx="8" fill="url(#tile-jade)"/>
+    <rect x="-22" y="-34" width="44" height="56" rx="8" fill="url(#tile-ivory)" stroke="#d6c5a3" stroke-width="1.5"/>
+    <circle cx="0" cy="-6" r="14" fill="none" stroke="#c92a2a" stroke-width="3.2"/>
+    <circle cx="0" cy="-6" r="8.5" fill="none" stroke="#187756" stroke-width="2.4"/>
+    <circle cx="0" cy="-6" r="3.5" fill="#d97706"/>
+  </g>
+  <!-- Front focal mahjong tile (right - Vermilion Zhong / 中) -->
+  <g transform="translate(76, 75) rotate(7)">
+    <rect x="-24" y="-29" width="48" height="62" rx="9" fill="#0d4a34"/>
+    <rect x="-24" y="-35" width="48" height="58" rx="9" fill="url(#tile-ivory)" stroke="#d6c5a3" stroke-width="1.6"/>
+    <rect x="-15" y="-17" width="30" height="16" rx="3" fill="none" stroke="#c92a2a" stroke-width="4.2"/>
+    <line x1="0" y1="-26" x2="0" y2="13" stroke="#c92a2a" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+  <!-- Subtle sparkle -->
+  <path d="M104 26 L106 31 L111 33 L106 35 L104 40 L102 35 L97 33 L102 31 Z" fill="#f6d57a"/>
+</svg>

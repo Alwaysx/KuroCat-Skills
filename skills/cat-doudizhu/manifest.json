@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "cat-doudizhu",
+  "code": "KCS-CAT-DOUDIZHU",
+  "version": "1.0.0",
+  "apiVersion": 3,
+  "minClientVersion": "5.2.8",
+  "author": "KuroCat Official",
+  "license": "MIT",
+  "official": true,
+  "featured": true,
+  "category": "coop",
+  "coopPlayers": {
+    "min": 2,
+    "max": 3,
+    "aiFill": true,
+    "spectator": true
+  },
+  "platforms": [
+    "windows",
+    "macos",
+    "linux"
+  ],
+  "offlineOnly": false,
+  "permissions": [
+    "visit.coop",
+    "pet.meta",
+    "pet.react",
+    "storage.local"
+  ],
+  "sourceUrl": "https://github.com/qianyiai/KuroCat-Skills/tree/main/skills/cat-doudizhu",
+  "window": {
+    "mode": "panel",
+    "width": 940,
+    "height": 680,
+    "resizable": true,
+    "minWidth": 740,
+    "minHeight": 560
+  },
+  "name": {
+    "zh-CN": "三猫斗地主",
+    "zh-TW": "三貓鬥地主",
+    "en-US": "3-Cat Dou Dizhu",
+    "ja-JP": "三猫闘地主",
+    "ko-KR": "세 고양이 두디주",
+    "es-ES": "Dou Dizhu de 3 Gatos",
+    "pt-BR": "Dou Dizhu dos 3 Gatos",
+    "ru-RU": "Доу Дичжу 3 Котов",
+    "de-DE": "3-Katzen-Dou-Dizhu"
+  },
+  "tagline": {
+    "zh-CN": "官方出品：经典3猫联机斗地主，支持1人练牌、2猫补AI、3猫全真人同桌与4猫房观战，含叫分翻倍、炸弹王炸春天与单播防偷看",
+    "zh-TW": "官方出品：經典3貓連線鬥地主，支援1人練牌、2貓補AI、3貓全真人同桌與4貓房觀戰，含叫分翻倍、炸彈王炸春天與單播防偷看",
+    "en-US": "Official 3-Cat Dou Dizhu: classic 54-card landlord vs peasants with 1/2/3-point bidding, bombs, rockets, Spring bonus, smart peasant-teamwork AI, and 2–3 cat Visit co-op (4th cat spectates) via host-unicast hands",
+    "ja-JP": "公式：定番54枚の3猫闘地主。1〜3点ビッド、爆弾・ロケット・春天2倍、賢い農民連携AIを搭載。1人練習から2〜3猫のリアルタイム対戦（4匹目は観戦）に対応",
+    "ko-KR": "공식 3고양이 두디주: 정통 54장 지주 대 농민 대결, 1~3점 베팅, 폭탄·로켓·춘천 배수, 협동 AI, 2~3고양이 실시간 방문 멀티(4번째 고양이 관전) 지원",
+    "es-ES": "Dou Dizhu oficial de 3 gatos: 54 cartas con subasta 1–3, bombas, cohete, bono Primavera, IA cooperativa y multijugador de 2–3 gatos (4.º espectador)",
+    "pt-BR": "Dou Dizhu oficial dos 3 gatos: baralho de 54 cartas com lances 1–3, bombas, foguete, bônus Primavera, IA cooperativa e online para 2–3 gatos (4.º assiste)",
+    "ru-RU": "Официальный Доу Дичжу 3 Котов: 54 карты, торги 1–3, бомбы, ракета, бонус «Весна», командный ИИ и онлайн на 2–3 котов (4-й наблюдает)",
+    "de-DE": "Offizielles 3-Katzen-Dou-Dizhu: 54 Karten, 1–3-Punkte-Reizen, Bomben, Rakete, Frühlingsbonus, Team-KI und 2–3-Katzen-Online-Koop (4. Katze schaut zu)"
+  },
+  "description": {
+    "zh-CN": "KuroCat 官方出品的经典三猫斗地主牌馆！完整还原标准 54 张牌规则：17 张起手 + 3 张明暗底牌、1/2/3 分叫地主（全员不叫自动重发）、全部 14 种正宗牌型（单张、对子、三不带、三带一/二、顺子、连对、飞机及带单/对翅膀、四带二单/两对、炸弹、王炸）与春天/反春天翻倍机制。内置懂配合的智能猫 AI（绝不炸队友、报单送小牌、敌方报单卡死），支持零门槛单猫随时开局；进入 2–4 猫串门房间后一键邀请上桌，2 猫自动补 1 只 AI、3 猫全真人巅峰对决、4 猫房第 4 只猫自动进入观战席随时加油，房主权威单播发牌防偷看，断线自动 AI 托管不卡局。",
+    "zh-TW": "KuroCat 官方出品的經典三貓鬥地主牌館！完整還原標準 54 張牌規則：17 張起手 + 3 張明暗底牌、1/2/3 分叫地主（全員不叫自動重發）、全部 14 種正宗牌型與春天/反春天翻倍機制。內建懂配合的智慧貓 AI，支援單貓隨時開局；進入 2–4 貓串門房間後一鍵邀請上桌，2 貓自動補 1 隻 AI、3 貓全真人巔峰對決、4 貓房第 4 隻貓自動進入觀戰席，房主權威單播發牌防偷看。",
+    "en-US": "Official KuroCat 3-Cat Dou Dizhu Parlor! Authentic 54-card rules: 17-card hands + 3 kitty cards, 1/2/3-point Landlord bidding with auto-redeal on triple pass, all 14 official combo types (Single, Pair, Triple, Triple+1/+2, Straight, Double Straight, Airplane + wings, Four+2, Bomb ×2, Rocket ×2), and Spring / Anti-Spring ×2 bonuses. Includes peasant-teamwork AI, instant solo practice, and live 2–3 cat Visit multiplayer (with AI fill for 2 cats and spectator mode for a 4th cat in 4-cat rooms) backed by host-authoritative unicast private hands.",
+    "ja-JP": "KuroCat公式の三猫闘地主パーラー。54枚・17枚配牌＋底札3枚、1〜3点ビッド、全14種の役、爆弾・王炸・春天2倍まで本格再現。農民連携AIを搭載し、ソロ練習はもちろん2猫＋AI1匹、3猫フル対戦、4猫ルームの観戦席までシームレスに対応。ホスト単播配牌で覗き見防止。",
+    "ko-KR": "KuroCat 공식 세 고양이 두디주! 54장 정통 규칙(17장+바닥패 3장, 1~3점 지주 경매, 14종 족보, 폭탄·로켓·춘천 2배)을 완벽 구현. 농민 협동 AI로 솔로 연습은 물론 2고양이+AI, 3고양이 실시간 대결, 4고양이 방 관전까지 지원하며 방장 유니캐스트 배패로 엿보기를 차단합니다.",
+    "es-ES": "Salón oficial de Dou Dizhu de 3 Gatos de KuroCat con las 54 cartas, 14 combinaciones oficiales, subasta 1–3, bombas, cohete y bono Primavera. IA cooperativa de campesinos, práctica en solitario y multijugador en vivo de 2–3 gatos (4.º en modo espectador) con reparto unicast seguro.",
+    "pt-BR": "Salão oficial de Dou Dizhu dos 3 Gatos da KuroCat com baralho de 54 cartas, 14 combinações oficiais, lances 1–3, bombas, foguete e bônus Primavera. IA cooperativa, modo solo e multiplayer de 2–3 gatos (4.º espectador) com distribuição unicast segura.",
+    "ru-RU": "Официальный клуб Доу Дичжу 3 Котов от KuroCat: все 14 комбинаций, торги 1–3, бомбы, ракета и бонус «Весна». Командный ИИ крестьян, тренировка соло и онлайн-игра на 2–3 котов (4-й в режиме зрителя) с защищённой юникаст-раздачей.",
+    "de-DE": "Offizieller KuroCat-3-Katzen-Dou-Dizhu-Salon mit allen 14 Kombinationen, 1–3-Reizen, Bomben, Rakete und Frühlingsbonus. Mit Team-KI, Solo-Modus und 2–3-Katzen-Online-Multiplayer (4. Katze als Zuschauer) samt sicherer Unicast-Verteilung."
+  },
+  "privacyNote": {
+    "zh-CN": "沙箱内完全离线，零外网直连，不读取按键内容或本地文件。联机采用房主点对点单播发牌（toUid）防偷看，仅通过宿主安全中继传输纯 ASCII 牌面编码、叫分/出牌枚举与预设短表情 ID，陌生人房全程零自由文本；战绩与静音偏好仅存于本地隔离存储。",
+    "zh-TW": "沙箱內完全離線，零外網直連，不讀取按鍵內容或本機檔案。連線採用房主點對點單播發牌防偷看，僅透過宿主安全中繼傳輸純 ASCII 牌面編碼、叫分/出牌列舉與預設短表情 ID，陌生人房全程零自由文字；戰績僅存於本機隔離儲存。",
+    "en-US": "Fully offline inside the sandbox with zero direct network access and no keystroke/disk reads. Multiplayer uses host-unicast private hands (toUid) with pure ASCII card codes, action enums, and preset emote IDs (zero free text in stranger rooms). Match stats stay in isolated local storage.",
+    "ja-JP": "サンドボックス内は完全オフライン。ホスト単播（toUid）で手札を個別配信し、短いASCIIカードIDと定型スタンプのみ安全リレーで送受信。戦績はローカル隔離ストレージのみに保存されます。",
+    "ko-KR": "샌드박스 내 완전 오프라인. 방장 유니캐스트(toUid) 배패와 짧은 ASCII 카드 코드·프리셋 이모트만 안전 중계로 전달하며 전적은 로컬 격리 저장소에만 보관됩니다.",
+    "es-ES": "Totalmente sin conexión en el sandbox. Reparto unicast por anfitrión (toUid) con códigos ASCII cortos de cartas y gestos predefinidos. Estadísticas solo en almacenamiento local.",
+    "pt-BR": "Totalmente offline no sandbox. Distribuição unicast pelo anfitrião (toUid) com códigos ASCII curtos e emotes predefinidos. Estatísticas apenas no armazenamento local.",
+    "ru-RU": "Полностью офлайн в песочнице. Юникаст-раздача хостом (toUid) с короткими ASCII-кодами карт и предустановленными эмоциями. Статистика хранится локально.",
+    "de-DE": "Vollständig offline in der Sandbox. Host-Unicast-Verteilung (toUid) mit kurzen ASCII-Kartencodes und Preset-Emotes. Statistiken bleiben im lokalen Speicher."
+  }
+}

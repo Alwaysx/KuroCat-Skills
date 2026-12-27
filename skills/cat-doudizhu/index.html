@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三猫斗地主 · 奶油布丁猫猫牌馆</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="ddz-app" class="ddz-app">
+    <!-- Chunky 3D Squishy Apricot-Pudding Toybox Table Frame + Pastel Sky-Mint Felt -->
+    <div class="ddz-toybox-frame" aria-hidden="true">
+      <div class="ddz-toybox-felt">
+        <div class="ddz-felt-stitch"></div>
+        <div class="ddz-felt-dots ddz-dots-tl"></div>
+        <div class="ddz-felt-dots ddz-dots-tr"></div>
+        <div class="ddz-felt-dots ddz-dots-bl"></div>
+        <div class="ddz-felt-dots ddz-dots-br"></div>
+        <svg class="ddz-felt-sparkles" viewBox="0 0 900 500" preserveAspectRatio="none">
+          <!-- Soft pastel floating corner stars -->
+          <path d="M96 74 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4z" fill="#FF9FB2" opacity="0.88"/>
+          <path d="M58 112 l3 6 6 3 -6 3 -3 6 -3 -6 -6 -3 6 -3z" fill="#77C4FF" opacity="0.88"/>
+          <circle cx="77" cy="86" r="3.5" fill="#FFD166" opacity="0.9"/>
+          <path d="M812 390 l4.5 9.5 9.5 4.5 -9.5 4.5 -4.5 9.5 -4.5 -9.5 -9.5 -4.5 9.5 -4.5z" fill="#FFD166" opacity="0.92"/>
+          <path d="M786 355 l2.8 5.8 5.8 2.8 -5.8 2.8 -2.8 5.8 -2.8 -5.8 -5.8 -2.8 5.8 -2.8z" fill="#77C4FF" opacity="0.85"/>
+          <circle cx="835" cy="362" r="3.2" fill="#FF9FB2" opacity="0.85"/>
+          <circle cx="798" cy="72" r="3.4" fill="#FFD166" opacity="0.72"/>
+          <path d="M824 92 l2.5 5 5 2.5 -5 2.5 -2.5 5 -2.5 -5 -5 -2.5 5 -2.5z" fill="#9DE3C8" opacity="0.88"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Top Glossy Butter-Cream Pudding HUD Bar -->
+    <header id="ddz-topbar" class="ddz-topbar">
+      <div class="ddz-topbar-left">
+        <div class="ddz-brand-capsule">
+          <div class="ddz-brand">
+            <span class="ddz-brand-star" aria-hidden="true">
+              <svg viewBox="0 0 44 44" width="28" height="28">
+                <path d="M22 3.5l5.4 10.6 11.7 1.9-8.3 8.4 1.8 11.7L22 30.8 11.4 36.1l1.8-11.7-8.3-8.4 11.7-1.9z" fill="url(#ddzStarG)" stroke="#D98B22" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M22 7.5l3.6 7.1 7.8 1.3-5.6 5.6 1.2 7.8L22 25.8l-7 3.5 1.2-7.8-5.6-5.6 7.8-1.3z" fill="#FFF8D6" opacity="0.45"/>
+                <defs>
+                  <linearGradient id="ddzStarG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#FFE97F"/>
+                    <stop offset="100%" stop-color="#F7AC30"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <span class="ddz-brand-icon">🐾</span>
+            </span>
+            <span class="ddz-brand-title">三猫斗地主</span>
+          </div>
+          <div class="ddz-hud-chips">
+            <span id="ddz-round-pill" class="ddz-chip">第 1 局</span>
+            <span id="ddz-base-pill" class="ddz-chip">底分 1</span>
+            <span id="ddz-mult-pill" class="ddz-chip gold">倍数 ×1</span>
+          </div>
+        </div>
+        <button id="ddz-coin-pill" class="ddz-coin-pill" type="button" title="当前全服通用猫猫币余额（斗地主/麻将/掼蛋共用），点击查看猫猫币总榜">
+          <span class="ddz-coin-ico" aria-hidden="true">🪙</span>
+          <span id="ddz-coin-val" class="ddz-coin-val">10,000</span>
+        </button>
+        <button id="ddz-btn-relief" class="ddz-relief-btn hidden" type="button" title="猫猫币低于 1,000 时可免费领取 1,000 猫猫救济金">🎁 领1000救济金</button>
+      </div>
+
+      <!-- 3 Kitty Cards (Golden-Honey Tray) -->
+      <div class="ddz-topbar-center">
+        <div class="ddz-kitty-box" id="ddz-kitty-box" title="三张地主底牌（定地主后自动翻开）">
+          <span class="ddz-kitty-lbl" id="ddz-kitty-lbl">底牌</span>
+          <div class="ddz-kitty-cards" id="ddz-kitty-cards"></div>
+        </div>
+      </div>
+
+      <!-- Glossy Pastel Candy Control Pills -->
+      <div class="ddz-topbar-right">
+        <span id="ddz-room-pill" class="ddz-room-pill solo">单猫练牌</span>
+        <label id="ddz-ai-fallback-wrap" class="ddz-ai-fallback-chip" title="勾选后匹配满 8 秒无真人自动拉 AI 先开打并持续招人；取消勾选则一直等待真人牌友">
+          <input id="ddz-chk-ai-fallback" type="checkbox" checked />
+          <span>AI兜底</span>
+        </label>
+        <button id="ddz-btn-match" class="ddz-top-btn match" type="button" title="一键匹配在线牌友，匹配期间可继续单猫练牌">🎲 匹配牌友</button>
+        <button id="ddz-btn-invite" class="ddz-top-btn accent hidden" type="button" title="邀请串门房内猫友一起打斗地主">🎮 邀上桌</button>
+        <button id="ddz-btn-solo" class="ddz-top-btn hidden" type="button" title="切回单猫AI练牌">单人</button>
+        <button id="ddz-btn-lb" class="ddz-top-btn candy-caramel" type="button" title="查看全服排行榜">🏆 排行</button>
+        <button id="ddz-btn-fourcolor" class="ddz-top-btn candy-mint" type="button" title="切换经典双色 / 高辨识四色花色">四色</button>
+        <button id="ddz-btn-rules" class="ddz-top-btn candy-sakura" type="button" title="查看斗地主规则与牌型">规则</button>
+        <button id="ddz-btn-mute" class="ddz-top-btn icon-only candy-sky" type="button" title="开关音效">🔊</button>
+        <button id="ddz-btn-restart" class="ddz-top-btn candy-butter" type="button" title="重新发牌开新局">重开</button>
+      </div>
+    </header>
+
+    <!-- Incomplete-Room Table AI Fill / Recruit / Standby Strip -->
+    <div id="ddz-room-strip" class="ddz-room-strip hidden" role="status">
+      <div class="ddz-strip-left">
+        <span id="ddz-strip-status" class="ddz-strip-status">🪑 2 真猫 + 1 AI 猫（2缺1）</span>
+        <span id="ddz-strip-notice" class="ddz-strip-notice hidden"></span>
+      </div>
+      <div class="ddz-strip-actions">
+        <button id="ddz-btn-redeal-new" class="ddz-strip-btn redeal hidden" type="button" title="立即重新洗牌发全新一局，让候补真猫顶替 AI 直接上桌（不点则打完本局后自动上桌）">🔄 重发让新猫上桌</button>
+        <button id="ddz-btn-ai-style" class="ddz-strip-btn ghost hidden" type="button" title="切换 AI 牌风（精明 AI / 休闲 AI）">🧠 精明 AI</button>
+        <button id="ddz-btn-ai-fill" class="ddz-strip-btn ai hidden" type="button" title="立即由 AI 补齐空位开局">🤖 补 AI 开局</button>
+        <button id="ddz-btn-recruit" class="ddz-strip-btn recruit hidden" type="button" title="开放房间招募在线真猫补位">📣 招真猫补位</button>
+        <span id="ddz-recruit-guest-pill" class="ddz-strip-pill hidden"></span>
+      </div>
+    </div>
+
+    <!-- Incoming Visit Invite Banner -->
+    <div id="ddz-invite-banner" class="ddz-invite-banner hidden" role="alert">
+      <span id="ddz-invite-text">🎮 猫友邀请你上桌打三猫斗地主！</span>
+      <div class="ddz-invite-actions">
+        <button id="ddz-invite-accept" class="ddz-btn primary sm" type="button">加入牌桌</button>
+        <button id="ddz-invite-decline" class="ddz-btn pass sm" type="button">稍后</button>
+      </div>
+    </div>
+
+    <!-- Main Pastel Sky-Mint Arena -->
+    <main class="ddz-arena">
+      <div class="ddz-felt-oval" aria-hidden="true">
+        <div class="ddz-felt-watermark">
+          <svg class="ddz-wm-cats" viewBox="0 0 360 116" width="320" height="102">
+            <!-- Left happy outline cat -->
+            <g transform="translate(22, 16) rotate(-5 46 42)" fill="none" stroke="#85C7AC" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 40 L12 10 L36 22 Q48 18 60 22 L84 10 L80 40 Q82 68 48 70 Q14 68 16 40 Z"/>
+              <circle cx="34" cy="43" r="3" fill="#85C7AC" stroke="none"/>
+              <circle cx="62" cy="43" r="3" fill="#85C7AC" stroke="none"/>
+              <path d="M43 50 Q48 54 53 50"/>
+              <path d="M5 42 L14 44 M4 51 L14 51 M82 44 L91 42 M82 51 L92 51" stroke-width="2.4"/>
+            </g>
+            <!-- Center cute cat paw -->
+            <g transform="translate(152, 26)" fill="#96D2BA" opacity="0.72">
+              <ellipse cx="28" cy="42" rx="15" ry="12"/>
+              <circle cx="13" cy="24" r="6"/>
+              <circle cx="23" cy="17" r="6.2"/>
+              <circle cx="35" cy="17" r="6.2"/>
+              <circle cx="45" cy="24" r="6"/>
+            </g>
+            <!-- Right smiling outline cat -->
+            <g transform="translate(242, 16) rotate(5 46 42)" fill="none" stroke="#85C7AC" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 40 L12 10 L36 22 Q48 18 60 22 L84 10 L80 40 Q82 68 48 70 Q14 68 16 40 Z" fill="#BCE6D4" fill-opacity="0.32"/>
+              <path d="M29 44 Q35 38 41 44"/>
+              <path d="M55 44 Q61 38 67 44"/>
+              <path d="M43 51 Q48 56 53 51"/>
+              <path d="M90 22 L98 16 M94 31 L103 29" stroke-width="2.5"/>
+            </g>
+          </svg>
+          <span class="ddz-wm-title">KUROCAT · 三猫斗地主</span>
+          <span class="ddz-wm-sub">54 CARDS · 1v2 · KAWAII PUDDING TABLE</span>
+        </div>
+      </div>
+
+      <!-- Left Seat (Upper player: vpos=2) -->
+      <section id="ddz-seat-v2" class="ddz-seat ddz-seat-left is-opponent" data-vpos="2">
+        <div class="ddz-seat-card">
+          <div class="ddz-avatar-wrap">
+            <svg class="ddz-ear-halo" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="ddz-ear-halo-outer" d="M16 56 C13 40 16 14 23 11 C30 8 40 18 44 23 C48 22 52 22 56 23 C60 18 70 8 77 11 C84 14 87 40 84 56 C84 78 70 91 50 91 C30 91 16 78 16 56 Z"/>
+            </svg>
+            <div class="ddz-avatar" data-slot="avatar"></div>
+            <span class="ddz-turn-ring"></span>
+            <span class="ddz-crown hidden" data-slot="crown" title="地主">👑</span>
+          </div>
+          <div class="ddz-ribbon-plate">
+            <span class="ddz-seat-name" data-slot="name">三花猫 AI</span>
+          </div>
+          <div class="ddz-seat-meta">
+            <span class="ddz-role-tag" data-slot="role">待定</span>
+            <span class="ddz-count-pill" data-slot="count">17 张</span>
+          </div>
+          <div class="ddz-seat-flags">
+            <span class="ddz-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">🤖 AI</span>
+            <span class="ddz-alarm hidden" data-slot="alarm">⚠️ 报单!</span>
+          </div>
+          <div class="ddz-speech hidden" data-slot="speech"></div>
+        </div>
+      </section>
+      <div id="ddz-played-v2" class="ddz-played-zone ddz-played-left"></div>
+
+      <!-- Right Seat (Next player: vpos=1) -->
+      <section id="ddz-seat-v1" class="ddz-seat ddz-seat-right is-opponent" data-vpos="1">
+        <div class="ddz-seat-card">
+          <div class="ddz-avatar-wrap">
+            <svg class="ddz-ear-halo" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="ddz-ear-halo-outer" d="M16 56 C13 40 16 14 23 11 C30 8 40 18 44 23 C48 22 52 22 56 23 C60 18 70 8 77 11 C84 14 87 40 84 56 C84 78 70 91 50 91 C30 91 16 78 16 56 Z"/>
+            </svg>
+            <div class="ddz-avatar" data-slot="avatar"></div>
+            <span class="ddz-turn-ring"></span>
+            <span class="ddz-crown hidden" data-slot="crown" title="地主">👑</span>
+          </div>
+          <div class="ddz-ribbon-plate">
+            <span class="ddz-seat-name" data-slot="name">大橘猫 AI</span>
+          </div>
+          <div class="ddz-seat-meta">
+            <span class="ddz-role-tag" data-slot="role">待定</span>
+            <span class="ddz-count-pill" data-slot="count">17 张</span>
+          </div>
+          <div class="ddz-seat-flags">
+            <span class="ddz-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">🤖 AI</span>
+            <span class="ddz-alarm hidden" data-slot="alarm">⚠️ 报单!</span>
+          </div>
+          <div class="ddz-speech hidden" data-slot="speech"></div>
+        </div>
+      </section>
+      <div id="ddz-played-v1" class="ddz-played-zone ddz-played-right"></div>
+
+      <!-- Center Hub: Status Banner + Bidding Controls -->
+      <div class="ddz-center-hub">
+        <div id="ddz-turn-banner" class="ddz-turn-banner">准备发牌…</div>
+        <div id="ddz-bid-bar" class="ddz-bid-bar hidden">
+          <button id="ddz-bid-0" class="ddz-btn pass" type="button" data-bid="0">不叫</button>
+          <button id="ddz-bid-1" class="ddz-btn hint" type="button" data-bid="1">1 分</button>
+          <button id="ddz-bid-2" class="ddz-btn sky" type="button" data-bid="2">2 分</button>
+          <button id="ddz-bid-3" class="ddz-btn gold" type="button" data-bid="3">👑 3 分抢地主</button>
+        </div>
+      </div>
+
+      <!-- Joyful Cartoon Comic VFX Banner with Star Confetti -->
+      <div id="ddz-vfx-banner" class="ddz-vfx-banner hidden" aria-live="polite">
+        <span class="ddz-vfx-confetti ddz-vc-1" aria-hidden="true">✦</span>
+        <span class="ddz-vfx-confetti ddz-vc-2" aria-hidden="true">★</span>
+        <span class="ddz-vfx-confetti ddz-vc-3" aria-hidden="true">✦</span>
+        <span class="ddz-vfx-confetti ddz-vc-4" aria-hidden="true">★</span>
+        <span id="ddz-vfx-icon" class="ddz-vfx-icon">💣</span>
+        <span id="ddz-vfx-text" class="ddz-vfx-text">炸弹！倍数 ×2</span>
+      </div>
+
+      <!-- Spectator Notice Pill (for 4th cat in 4-cat rooms) -->
+      <div id="ddz-spectator-pill" class="ddz-spectator-pill hidden">👀 4 猫房观战席 · 正在实时观战三猫对局</div>
+
+      <!-- Bottom Seat Played Cards (vpos=0) -->
+      <div id="ddz-played-v0" class="ddz-played-zone ddz-played-bottom"></div>
+    </main>
+
+    <!-- Action Dock (Floating Candy Controls + Self Cat Sticker Badge) -->
+    <section class="ddz-action-dock">
+      <div class="ddz-dock-left">
+        <div id="ddz-seat-v0" class="ddz-self-badge is-self" data-vpos="0">
+          <div class="ddz-avatar-wrap sm">
+            <svg class="ddz-ear-halo" viewBox="0 0 100 100" aria-hidden="true">
+              <path class="ddz-ear-halo-outer" d="M16 56 C13 40 16 14 23 11 C30 8 40 18 44 23 C48 22 52 22 56 23 C60 18 70 8 77 11 C84 14 87 40 84 56 C84 78 70 91 50 91 C30 91 16 78 16 56 Z"/>
+            </svg>
+            <div class="ddz-avatar" data-slot="avatar"></div>
+            <span class="ddz-turn-ring"></span>
+            <span class="ddz-crown hidden" data-slot="crown" title="地主">👑</span>
+          </div>
+          <div class="ddz-self-info">
+            <div class="ddz-self-top">
+              <span class="ddz-seat-name" data-slot="name">小黑猫</span>
+              <span class="ddz-ai-badge hidden" data-slot="aibadge" title="AI 猫补位">🤖 AI</span>
+              <span class="ddz-role-tag" data-slot="role">待定</span>
+              <span class="ddz-alarm hidden" data-slot="alarm">⚠️ 报单!</span>
+            </div>
+            <div class="ddz-self-sub">
+              <span class="ddz-count-pill" data-slot="count">17 张</span>
+              <span id="ddz-stats-mini" class="ddz-stats-mini">0胜 0负 · 🐟0</span>
+            </div>
+          </div>
+          <div class="ddz-speech hidden" data-slot="speech"></div>
+        </div>
+
+        <div class="ddz-emotes" aria-label="快捷喊话">
+          <button class="ddz-emote-btn" type="button" data-emote="hurry">快出</button>
+          <button class="ddz-emote-btn" type="button" data-emote="bomb">炸他</button>
+          <button class="ddz-emote-btn" type="button" data-emote="coop">配合</button>
+          <button class="ddz-emote-btn" type="button" data-emote="gg">厉害</button>
+        </div>
+      </div>
+
+      <div class="ddz-dock-right">
+        <button id="ddz-btn-layout" class="ddz-btn util" type="button" title="切换展开手牌 / 按点数叠列 (L)">排列:展开</button>
+        <button id="ddz-btn-sort" class="ddz-btn util" type="button" title="切换按点数 / 炸弹置左理牌 (S)">理牌:点数</button>
+        <button id="ddz-btn-clear" class="ddz-btn berry hidden" type="button" title="清空当前选中 (右键亦可)">清空</button>
+        <button id="ddz-btn-pass" class="ddz-btn pass" type="button" title="本轮不出 (P)">不出</button>
+        <button id="ddz-btn-hint" class="ddz-btn hint" type="button" title="智能提示可出牌型 (H)">💡 提示</button>
+        <button id="ddz-btn-play" class="ddz-btn play" type="button" title="打出选中牌型 (Space)" disabled>出牌</button>
+      </div>
+    </section>
+
+    <!-- Bottom Hand Tray (17-20 Fanned/Overlapping Milky-White Cards) -->
+    <section id="ddz-hand-tray" class="ddz-hand-tray" aria-label="我的手牌">
+      <div id="ddz-hand-fan" class="ddz-hand-fan"></div>
+    </section>
+
+    <!-- Round Settlement Modal (Cream-Pudding Toybox Style) -->
+    <div id="ddz-settlement-modal" class="ddz-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ddz-modal-card settlement">
+        <div class="ddz-modal-head">
+          <span id="ddz-settle-badge" class="ddz-settle-badge">胜利</span>
+          <h2 id="ddz-settle-title" class="ddz-modal-title">地主获胜！</h2>
+          <p id="ddz-settle-sub" class="ddz-modal-sub">底分 3 × 倍数 4 = 12 🐟</p>
+        </div>
+        <div id="ddz-settle-rows" class="ddz-settle-rows"></div>
+        <div id="ddz-settle-coins" class="ddz-settle-coins hidden">
+          <span id="ddz-settle-coins-text" class="ddz-settle-coins-text">🪙 +0 猫猫币 · 余额 10,000</span>
+        </div>
+        <div id="ddz-settle-relief-wrap" class="ddz-settle-relief hidden">
+          <span class="ddz-settle-relief-tip">😿 余额不足 1,000，可领免费补给</span>
+          <button id="ddz-settle-relief-btn" class="ddz-relief-btn lg" type="button">🎁 领取 1,000 救济金</button>
+        </div>
+        <div id="ddz-settle-lb" class="ddz-settle-lb hidden">
+          <span id="ddz-settle-lb-text" class="ddz-settle-lb-text">🏆 全服第 - 名 · 🪙 10,000</span>
+          <button id="ddz-settle-lb-open" class="ddz-settle-lb-link" type="button">查看榜单 ›</button>
+        </div>
+        <div class="ddz-modal-foot">
+          <button id="ddz-btn-next-round" class="ddz-btn gold lg" type="button">🃏 再来一局</button>
+          <button id="ddz-btn-close-settle" class="ddz-btn pass" type="button">看看牌面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Modal (Cream-Pudding Toybox Style) -->
+    <div id="ddz-rules-modal" class="ddz-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="ddz-modal-card rules">
+        <div class="ddz-rules-header">
+          <h2>📖 三猫斗地主规则速查</h2>
+          <button id="ddz-rules-close" class="ddz-close-x" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="ddz-rules-body">
+          <div class="ddz-rule-block">
+            <h3>1. 发牌与叫地主</h3>
+            <p>标准 54 张牌，每人 17 张 + 3 张底牌。轮流叫 <strong>1 / 2 / 3 分</strong> 或不叫；叫到 3 分直接抢下地主，若三家都不叫自动重新发牌。地主收走 3 张亮明底牌（共 20 张）并率先出牌。</p>
+          </div>
+          <div class="ddz-rule-block">
+            <h3>2. 全部 14 种正宗牌型</h3>
+            <p>单张、对子、三不带、三带一、三带二、顺子（5张起，3~A不含2）、连对（3对起）、飞机（2连三起，可不带/带单/带对）、四带二单、四带两对、<strong>炸弹（×2）</strong>、<strong>王炸（最大，×2）</strong>。</p>
+          </div>
+          <div class="ddz-rule-block">
+            <h3>3. 翻倍、猫猫币与胜负</h3>
+            <p>每出 1 个炸弹或王炸倍数 <strong>×2</strong>；地主赢且两位农民一牌未出触发 <strong>🌸 春天 ×2</strong>；农民赢且地主仅出过开局一手触发 <strong>🌸 反春天 ×2</strong>。对局按牌面结算全服通用 <strong>🪙 猫猫币</strong>（初始 10,000，斗地主/麻将/掼蛋共用；余额低于 1,000 可免费领 1,000 救济金，零充值零兑换）。</p>
+          </div>
+          <div class="ddz-rule-block tip">
+            <h3>4. 匹配、补位与快捷操作</h3>
+            <p><strong>单猫即玩 &amp; 一键匹配</strong>：单人模式点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动上桌；2缺1 房间支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中新真猫入房自动候补并在下局接替 AI，猫友离线自动由 AI 托管续打不卡局（4 猫房第 4 只观战）。快捷键 <code>Space</code> 出牌 / <code>H</code> 提示 / <code>P</code> 不出 / <code>S</code> 理牌 / <code>L</code> 排列。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Leaderboard Modal (Cream-Pudding Toybox Style) -->
+    <div id="ddz-lb-modal" class="ddz-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ddz-lb-title">
+      <div class="ddz-modal-card leaderboard">
+        <div class="ddz-lb-header">
+          <div class="ddz-lb-title-group">
+            <span class="ddz-lb-trophy" aria-hidden="true">🏆</span>
+            <div>
+              <h2 id="ddz-lb-title">三猫斗地主 · 全服排行榜</h2>
+              <span id="ddz-lb-meta" class="ddz-lb-meta">标准竞技榜 · Top 30</span>
+            </div>
+          </div>
+          <div class="ddz-lb-head-actions">
+            <button id="ddz-lb-refresh" class="ddz-top-btn candy-sky" type="button" title="刷新排行榜">🔄 刷新</button>
+            <button id="ddz-lb-close" class="ddz-close-x" type="button" aria-label="关闭">✕</button>
+          </div>
+        </div>
+
+        <div class="ddz-lb-controls">
+          <div class="ddz-lb-board-tabs" role="tablist" aria-label="排行榜单切换">
+            <button id="ddz-lb-board-global" class="ddz-lb-tab is-active" type="button" role="tab" aria-selected="true" data-board="global">🪙 全服总榜</button>
+            <button id="ddz-lb-board-game" class="ddz-lb-tab" type="button" role="tab" aria-selected="false" data-board="game">🃏 斗地主榜</button>
+          </div>
+          <div class="ddz-lb-scope-tabs" role="tablist" aria-label="对局范围筛选">
+            <button id="ddz-lb-tab-all" class="ddz-lb-scope-tab is-active" type="button" role="tab" aria-selected="true" data-scope="all">全部</button>
+            <button id="ddz-lb-tab-online" class="ddz-lb-scope-tab" type="button" role="tab" aria-selected="false" data-scope="online">仅联机</button>
+          </div>
+        </div>
+
+        <div class="ddz-lb-colhead" aria-hidden="true">
+          <span class="ddz-lb-c-rank">名次</span>
+          <span class="ddz-lb-c-player">牌友猫猫</span>
+          <span class="ddz-lb-c-coins">🪙 猫猫币</span>
+          <span class="ddz-lb-c-win">胜率 / 场次</span>
+          <span id="ddz-lb-col-hl" class="ddz-lb-c-hl">净赚 / 连胜</span>
+        </div>
+
+        <div id="ddz-lb-list" class="ddz-lb-list" role="region" aria-live="polite">
+          <div class="ddz-lb-state">🐾 正在加载全服排行…</div>
+        </div>
+
+        <div id="ddz-lb-me" class="ddz-lb-me">
+          <div class="ddz-lb-me-left">
+            <div id="ddz-lb-me-avatar" class="ddz-lb-mini-avatar"></div>
+            <div class="ddz-lb-me-identity">
+              <span id="ddz-lb-me-label" class="ddz-lb-me-label">我的全服排名</span>
+              <span id="ddz-lb-me-name" class="ddz-lb-me-name">小黑猫</span>
+            </div>
+          </div>
+          <div class="ddz-lb-me-right">
+            <div id="ddz-lb-me-stats" class="ddz-lb-me-stats">
+              <span class="ddz-lb-me-rank">加载中…</span>
+            </div>
+            <button id="ddz-lb-relief-btn" class="ddz-relief-btn sm hidden" type="button" title="猫猫币低于 1,000 时可免费领取 1,000 猫猫救济金">🎁 领1000救济金</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Pudding-Pop Toast Notification -->
+    <div id="ddz-toast" class="ddz-toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./doudizhu-rules.js"></script>
+  <script src="./skill.js"></script>
+</body>
+</html>
