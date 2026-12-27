@@ -19,6 +19,12 @@
   var CAT_COINS_INITIAL = 10000;
   var CAT_COINS_RELIEF_THRESHOLD = 1000;
   var CAT_COINS_RELIEF_AMOUNT = 1000;
+  var TURN_SEC_DISCARD = 20;
+  var TURN_SEC_CLAIM = 10;
+  var TURN_SEC_DINGQUE = 15;
+  var HOST_FALLBACK_GRACE_SEC = 3;
+  var AUTOPLAY_ACTION_DELAY_MS = 700;
+  var URGENT_THRESHOLD_SEC = 5;
   var WINDS = ['东', '南', '西', '北'];
   var SUIT_FULL = { w: '万', t: '条', b: '筒' };
 
@@ -169,6 +175,26 @@
       }
     }
 
+    function playTick(secLeft) {
+      var ctx = ensure();
+      if (!ctx) return;
+      var now = ctx.currentTime;
+      var freq = secLeft <= 1 ? 1140 : secLeft === 2 ? 1040 : 940;
+      var peak = secLeft <= 2 ? 0.11 : 0.085;
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.82, now + 0.06);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+
     return {
       isMuted: function () { return muted; },
       setMuted: function (v) { muted = Boolean(v); },
@@ -176,7 +202,8 @@
       draw: playDraw,
       call: playCall,
       ting: playTing,
-      hu: playHu
+      hu: playHu,
+      tick: playTick
     };
   })();
 
@@ -548,6 +575,26 @@
     guestPendingClaim: null, // { fromSeat, tile, isQiangGang, opts }
     guestSelfActions: null,
 
+    // Turn Countdown Clock & AFK Auto-Play (托管)
+    autoPlayMode: false,
+    consecutiveTimeouts: 0,
+    playTurnSeq: 0,
+    claimSeq: 0,
+    turnClockInterval: null,
+    turnClockKey: '',
+    turnClockKind: '',
+    turnClockDurationSec: 0,
+    turnClockDeadline: 0,
+    turnClockIsLocal: false,
+    turnClockSeat: -1,
+    turnClockLastTickSec: -1,
+    turnClockTimedOut: false,
+    lastTimedOutKey: '',
+    lastAutoActedKey: '',
+    autoPlayTimer: null,
+    hostFallbackTimer: null,
+    hostFallbackKey: '',
+
     // Timers
     aiTimer: null,
     flashTimer: null,
@@ -559,6 +606,575 @@
     if (S.aiTimer) {
       window.clearTimeout(S.aiTimer);
       S.aiTimer = null;
+    }
+  }
+
+  // ========================================================================= Turn Countdown Clock, Timeout Auto-Play & AFK 托管
+
+  function clearAutoPlayTimer() {
+    if (S.autoPlayTimer) {
+      window.clearTimeout(S.autoPlayTimer);
+      S.autoPlayTimer = null;
+    }
+  }
+
+  function clearHostFallbackTimer() {
+    if (S.hostFallbackTimer) {
+      window.clearTimeout(S.hostFallbackTimer);
+      S.hostFallbackTimer = null;
+    }
+    S.hostFallbackKey = '';
+  }
+
+  function stopTurnClock() {
+    if (S.turnClockInterval) {
+      window.clearInterval(S.turnClockInterval);
+      S.turnClockInterval = null;
+    }
+    clearAutoPlayTimer();
+    S.turnClockKey = '';
+    S.turnClockKind = '';
+    S.turnClockDurationSec = 0;
+    S.turnClockDeadline = 0;
+    S.turnClockIsLocal = false;
+    S.turnClockSeat = -1;
+    S.turnClockLastTickSec = -1;
+    S.turnClockTimedOut = false;
+    renderTurnClockUi();
+  }
+
+  function resetTurnClockAndAutoPlay() {
+    stopTurnClock();
+    clearHostFallbackTimer();
+    S.autoPlayMode = false;
+    S.consecutiveTimeouts = 0;
+    S.lastTimedOutKey = '';
+    S.lastAutoActedKey = '';
+    var banner = $('mj-autoplay-banner');
+    if (banner) banner.classList.add('hidden');
+  }
+
+  function pickAutoDiscardTile(seatIdx) {
+    var st = S.seats[seatIdx];
+    if (!st || !st.hand || st.hand.length === 0) return -1;
+    var isHandLocked = (S.mode === 'xueliu' && st.lockedHu) || (S.mode === 'riichi' && st.riichi);
+    if (isHandLocked && st.drawnTile !== null && st.hand.lastIndexOf(st.drawnTile) >= 0) {
+      return st.drawnTile;
+    }
+    // Sichuan family (血战 / 血流): prefer discarding a 缺门 tile first!
+    if (R.isSichuanFamily(S.mode) && st.voidSuit) {
+      if (st.drawnTile !== null && R.isVoidTile(st.drawnTile, S.mode, st.voidSuit) && st.hand.lastIndexOf(st.drawnTile) >= 0) {
+        return st.drawnTile;
+      }
+      for (var vi = st.hand.length - 1; vi >= 0; vi--) {
+        if (R.isVoidTile(st.hand[vi], S.mode, st.voidSuit)) {
+          return st.hand[vi];
+        }
+      }
+    }
+    // Prefer newly drawn tile (avoid throwing away 红中 wildcard in hongzhong mode if non-wildcards exist)
+    if (st.drawnTile !== null && st.hand.lastIndexOf(st.drawnTile) >= 0) {
+      if (!(S.mode === 'hongzhong' && st.drawnTile === 31)) {
+        return st.drawnTile;
+      }
+    }
+    if (S.mode === 'hongzhong') {
+      for (var hi = st.hand.length - 1; hi >= 0; hi--) {
+        if (st.hand[hi] !== 31) return st.hand[hi];
+      }
+    }
+    return st.hand[st.hand.length - 1];
+  }
+
+  function getPlayTurnSignature(seatIdx) {
+    var st = S.seats[seatIdx] || { melds: [], discards: [] };
+    var wallLeft = S.isHost ? S.wall.length : S.wallCount;
+    return S.roundNo + ':' + S.roomRoundSeq + ':' + (S.isHost ? S.playTurnSeq : 0) + ':' +
+      seatIdx + ':' + wallLeft + ':' + st.melds.length + ':' + st.discards.length;
+  }
+
+  function getDesiredClockSpec() {
+    if (S.phase === 'idle' || S.phase === 'end' || S.seats.length !== 4) return null;
+
+    if (S.phase === 'dingque') {
+      var dqMySt = !S.isStandby && S.mySeat >= 0 ? S.seats[S.mySeat] : null;
+      if (R.isSichuanFamily(S.mode) && dqMySt && !dqMySt.voidSuit) {
+        return {
+          key: 'dq:' + S.roundNo + ':' + S.roomRoundSeq + ':' + S.mySeat,
+          kind: 'dingque',
+          durationSec: TURN_SEC_DINGQUE,
+          isLocal: true,
+          seatIdx: S.mySeat
+        };
+      }
+      if (S.online) {
+        for (var ds = 0; ds < 4; ds++) {
+          if (ds !== S.mySeat && S.seats[ds] && S.seats[ds].isHuman && !S.seats[ds].voidSuit) {
+            return {
+              key: 'rdq:' + S.roundNo + ':' + S.roomRoundSeq,
+              kind: 'remote_dingque',
+              durationSec: TURN_SEC_DINGQUE,
+              isLocal: false,
+              seatIdx: ds
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    if (S.phase === 'claim' || S.phase === 'bugang_claim') {
+      var myClaim = getActiveClaimForMe();
+      if (myClaim) {
+        return {
+          key: 'cl:' + S.roundNo + ':' + S.roomRoundSeq + ':' + S.claimSeq + ':' + myClaim.fromSeat + ':' + myClaim.tile,
+          kind: 'claim',
+          durationSec: TURN_SEC_CLAIM,
+          isLocal: true,
+          seatIdx: S.mySeat
+        };
+      }
+      if (S.online) {
+        if (S.isHost && S.pendingClaims) {
+          for (var cs = 0; cs < 4; cs++) {
+            if (cs !== S.mySeat && S.seats[cs] && S.seats[cs].isHuman &&
+                S.pendingClaims.optionsBySeat[cs] && !S.pendingClaims.decisionsBySeat[cs]) {
+              return {
+                key: 'rcl:' + S.roundNo + ':' + S.roomRoundSeq + ':' + S.claimSeq,
+                kind: 'remote_claim',
+                durationSec: TURN_SEC_CLAIM,
+                isLocal: false,
+                seatIdx: cs
+              };
+            }
+          }
+        } else if (!S.isHost) {
+          var lastSig = S.lastDiscard
+            ? (S.lastDiscard.seat + ':' + S.lastDiscard.tile + ':' + (S.seats[S.lastDiscard.seat] ? S.seats[S.lastDiscard.seat].discards.length : 0))
+            : String(S.stateSeq);
+          return {
+            key: 'rcl:' + S.roundNo + ':' + S.roomRoundSeq + ':' + lastSig,
+            kind: 'remote_claim',
+            durationSec: TURN_SEC_CLAIM,
+            isLocal: false,
+            seatIdx: -1
+          };
+        }
+      }
+      return null;
+    }
+
+    if (S.phase === 'play') {
+      var turnSt = S.seats[S.turnSeat];
+      if (!turnSt || seatLeftTable(turnSt) || !turnSt.isHuman) return null;
+
+      if (!S.isStandby && S.mySeat >= 0 && S.turnSeat === S.mySeat) {
+        var expectedLen = (4 - turnSt.melds.length) * 3 + 2;
+        if (turnSt.hand.length !== expectedLen) return null;
+        // Skip countdown when Riichi auto-tsumogiri will immediately discard in 560ms
+        if (S.mode === 'riichi' && turnSt.riichi) {
+          var rOpts = R.getSelfTurnActions(turnSt.hand, turnSt.melds, buildModeCtx(S.mySeat, {
+            isGangShangHua: S.afterGangDraw
+          }));
+          if (!rOpts.zimo && rOpts.angang.length === 0) return null;
+        }
+        return {
+          key: 'pl:' + getPlayTurnSignature(S.mySeat),
+          kind: 'play',
+          durationSec: TURN_SEC_DISCARD,
+          isLocal: true,
+          seatIdx: S.mySeat
+        };
+      }
+
+      if (S.online && S.turnSeat !== S.mySeat && turnSt.isHuman) {
+        return {
+          key: 'rpl:' + getPlayTurnSignature(S.turnSeat),
+          kind: 'remote_play',
+          durationSec: TURN_SEC_DISCARD,
+          isLocal: false,
+          seatIdx: S.turnSeat
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function getClockRemainingSec() {
+    if (!S.turnClockKey || !S.turnClockDeadline) return 0;
+    var msLeft = S.turnClockDeadline - Date.now();
+    if (msLeft <= 0) return 0;
+    return Math.min(S.turnClockDurationSec, Math.ceil(msLeft / 1000));
+  }
+
+  function renderTurnClockUi() {
+    var clockEl = $('mj-turn-clock');
+    var secEl = $('mj-turn-clock-sec');
+    var dqClockEl = $('dingque-clock');
+    var dqSecEl = $('dingque-clock-sec');
+    var compassEl = $('table-compass');
+
+    if (!S.turnClockKey) {
+      if (clockEl) {
+        clockEl.classList.add('hidden');
+        clockEl.classList.remove('is-urgent', 'is-claim', 'is-remote');
+      }
+      if (dqClockEl) {
+        dqClockEl.classList.add('hidden');
+        dqClockEl.classList.remove('is-urgent');
+      }
+      if (compassEl) compassEl.classList.remove('is-urgent-turn');
+      return;
+    }
+
+    var rem = getClockRemainingSec();
+    var text = rem + 's';
+    var isUrgent = S.turnClockIsLocal && rem <= URGENT_THRESHOLD_SEC;
+    var isClaim = S.turnClockKind === 'claim';
+    var isRemote = !S.turnClockIsLocal;
+
+    if (clockEl) {
+      clockEl.classList.remove('hidden');
+      clockEl.classList.toggle('is-urgent', isUrgent);
+      clockEl.classList.toggle('is-claim', isClaim && !isUrgent);
+      clockEl.classList.toggle('is-remote', isRemote);
+      clockEl.title = isRemote
+        ? '等待牌友操作倒计时'
+        : (isClaim ? '吃/碰/杠/胡响应倒计时（超时自动过）'
+          : S.turnClockKind === 'dingque' ? '定缺倒计时（超时自动选最浅花色）'
+          : '出牌倒计时（超时自动打出）');
+    }
+    if (secEl) secEl.textContent = text;
+
+    if (dqClockEl) {
+      var showDqClock = S.turnClockKind === 'dingque';
+      dqClockEl.classList.toggle('hidden', !showDqClock);
+      dqClockEl.classList.toggle('is-urgent', showDqClock && isUrgent);
+      if (dqSecEl && showDqClock) dqSecEl.textContent = text;
+    }
+
+    if (compassEl) {
+      compassEl.classList.toggle('is-urgent-turn', isUrgent);
+    }
+  }
+
+  function scheduleAutoPlayAction(expectedKey) {
+    clearAutoPlayTimer();
+    if (!S.autoPlayMode || !expectedKey || expectedKey === S.lastAutoActedKey) return;
+    S.autoPlayTimer = window.setTimeout(function () {
+      S.autoPlayTimer = null;
+      if (!S.autoPlayMode) return;
+      var spec = getDesiredClockSpec();
+      if (!spec || !spec.isLocal || spec.key !== expectedKey) return;
+      var mySt = !S.isStandby && S.mySeat >= 0 ? S.seats[S.mySeat] : null;
+      if (!mySt) return;
+
+      S.lastAutoActedKey = expectedKey;
+      stopTurnClock();
+
+      if (spec.kind === 'dingque') {
+        var suit = R.chooseAiDingque(mySt.hand);
+        dispatchMyAction({ a: 'dq', t: suit }, { isAuto: true });
+        return;
+      }
+
+      if (spec.kind === 'claim') {
+        var claim = getActiveClaimForMe();
+        if (!claim) return;
+        if (claim.opts.hu) {
+          dispatchMyAction({ a: 'hu' }, { isAuto: true });
+        } else {
+          dispatchMyAction({ a: 'pass' }, { isAuto: true });
+        }
+        return;
+      }
+
+      if (spec.kind === 'play') {
+        var isTianhu = S.mySeat === S.dealerSeat && S.firstTurnFlags[S.mySeat] && mySt.melds.length === 0;
+        var isDihu = S.mySeat !== S.dealerSeat && S.firstTurnFlags[S.mySeat] && mySt.melds.length === 0 &&
+          S.seats[S.dealerSeat] && S.seats[S.dealerSeat].discards.length <= 1;
+        var selfOpts = R.getSelfTurnActions(mySt.hand, mySt.melds, buildModeCtx(S.mySeat, {
+          isGangShangHua: S.afterGangDraw,
+          isTianhu: isTianhu,
+          isDihu: isDihu
+        }));
+        if (selfOpts.zimo) {
+          dispatchMyAction({ a: 'zimo' }, { isAuto: true });
+          return;
+        }
+        S.riichiSelecting = false;
+        var disId = pickAutoDiscardTile(S.mySeat);
+        if (disId >= 0) {
+          dispatchMyAction({ a: 'dis', t: R.idToCode(disId) }, { isAuto: true });
+        }
+      }
+    }, AUTOPLAY_ACTION_DELAY_MS);
+  }
+
+  function handleLocalTimeout() {
+    if (S.turnClockTimedOut) return;
+    S.turnClockTimedOut = true;
+    var spec = getDesiredClockSpec();
+    stopTurnClock();
+    if (!spec || !spec.isLocal) return;
+
+    var mySt = !S.isStandby && S.mySeat >= 0 ? S.seats[S.mySeat] : null;
+    if (!mySt) return;
+
+    S.lastTimedOutKey = spec.key;
+    S.consecutiveTimeouts = (S.consecutiveTimeouts || 0) + 1;
+    var enteredAuto = false;
+    if (S.consecutiveTimeouts >= 2 && !S.autoPlayMode) {
+      S.autoPlayMode = true;
+      enteredAuto = true;
+    }
+
+    if (spec.kind === 'dingque') {
+      var autoSuit = R.chooseAiDingque(mySt.hand);
+      showToast(
+        enteredAuto
+          ? '🤖 连续超时 2 次，已自动定缺 ' + SUIT_FULL[autoSuit] + ' 并开启托管代打'
+          : '⏰ 定缺超时，已自动选择缺 ' + SUIT_FULL[autoSuit],
+        2400
+      );
+      dispatchMyAction({ a: 'dq', t: autoSuit }, { isAuto: true });
+      return;
+    }
+
+    if (spec.kind === 'claim') {
+      showToast(
+        enteredAuto
+          ? '🤖 连续超时 2 次，已自动过牌并开启托管代打'
+          : '⏰ 响应超时，已自动过牌',
+        2200
+      );
+      dispatchMyAction({ a: 'pass' }, { isAuto: true });
+      return;
+    }
+
+    if (spec.kind === 'play') {
+      S.riichiSelecting = false;
+      var tileId = pickAutoDiscardTile(S.mySeat);
+      if (tileId >= 0) {
+        showToast(
+          enteredAuto
+            ? '🤖 连续超时 2 次，已自动出牌并开启托管代打'
+            : '⏰ 出牌超时，已自动打出 ' + R.getTileShort(tileId),
+          2200
+        );
+        dispatchMyAction({ a: 'dis', t: R.idToCode(tileId) }, { isAuto: true });
+      }
+    }
+  }
+
+  function onTurnClockTick() {
+    if (!S.turnClockKey) {
+      stopTurnClock();
+      return;
+    }
+    var rem = getClockRemainingSec();
+    renderTurnClockUi();
+
+    if (S.turnClockIsLocal && !S.autoPlayMode && rem > 0 && rem <= URGENT_THRESHOLD_SEC && rem !== S.turnClockLastTickSec) {
+      S.turnClockLastTickSec = rem;
+      Sfx.tick(rem);
+    }
+
+    if (S.turnClockIsLocal && Date.now() >= S.turnClockDeadline) {
+      handleLocalTimeout();
+    }
+  }
+
+  function syncHostFallbackTimer() {
+    if (!S.online || !S.isHost || S.seats.length !== 4 || S.phase === 'idle' || S.phase === 'end') {
+      clearHostFallbackTimer();
+      return;
+    }
+
+    var fbKey = '';
+    var fbDelayMs = 0;
+    var fbKind = '';
+    var fbSeat = -1;
+
+    if (S.phase === 'dingque') {
+      var waitingRemoteDq = false;
+      for (var ds = 0; ds < 4; ds++) {
+        if (ds !== S.mySeat && S.seats[ds].isHuman && !S.seats[ds].voidSuit) {
+          waitingRemoteDq = true;
+          break;
+        }
+      }
+      if (waitingRemoteDq) {
+        fbKey = 'hfb:dq:' + S.roundNo + ':' + S.roomRoundSeq;
+        fbDelayMs = (TURN_SEC_DINGQUE + HOST_FALLBACK_GRACE_SEC) * 1000;
+        fbKind = 'dingque';
+      }
+    } else if ((S.phase === 'claim' || S.phase === 'bugang_claim') && S.pendingClaims) {
+      var waitingRemoteCl = false;
+      for (var cs = 0; cs < 4; cs++) {
+        if (cs !== S.mySeat && S.seats[cs].isHuman &&
+            S.pendingClaims.optionsBySeat[cs] && !S.pendingClaims.decisionsBySeat[cs]) {
+          waitingRemoteCl = true;
+          break;
+        }
+      }
+      if (waitingRemoteCl) {
+        fbKey = 'hfb:cl:' + S.roundNo + ':' + S.roomRoundSeq + ':' + S.claimSeq;
+        fbDelayMs = (TURN_SEC_CLAIM + HOST_FALLBACK_GRACE_SEC) * 1000;
+        fbKind = 'claim';
+      }
+    } else if (S.phase === 'play') {
+      var ts = S.turnSeat;
+      var tSt = S.seats[ts];
+      if (ts !== S.mySeat && tSt && tSt.isHuman && !seatLeftTable(tSt)) {
+        var expLen = (4 - tSt.melds.length) * 3 + 2;
+        if (tSt.hand.length === expLen) {
+          fbKey = 'hfb:pl:' + getPlayTurnSignature(ts);
+          fbDelayMs = (TURN_SEC_DISCARD + HOST_FALLBACK_GRACE_SEC) * 1000;
+          fbKind = 'play';
+          fbSeat = ts;
+        }
+      }
+    }
+
+    if (!fbKey) {
+      clearHostFallbackTimer();
+      return;
+    }
+    if (fbKey === S.hostFallbackKey && S.hostFallbackTimer) {
+      return;
+    }
+
+    clearHostFallbackTimer();
+    S.hostFallbackKey = fbKey;
+    S.hostFallbackTimer = window.setTimeout(function () {
+      if (S.hostFallbackKey !== fbKey || !S.online || !S.isHost) return;
+      S.hostFallbackTimer = null;
+      S.hostFallbackKey = '';
+
+      if (fbKind === 'dingque' && S.phase === 'dingque') {
+        var dqSeats = [];
+        for (var i = 0; i < 4; i++) {
+          if (i !== S.mySeat && S.seats[i].isHuman && !S.seats[i].voidSuit) dqSeats.push(i);
+        }
+        if (dqSeats.length > 0) {
+          showToast('⏰ 牌友定缺超时，房主已自动代选最浅花色', 2200);
+          for (var j = 0; j < dqSeats.length; j++) {
+            if (S.phase !== 'dingque') break;
+            var sIdx = dqSeats[j];
+            applyDingque(sIdx, R.chooseAiDingque(S.seats[sIdx].hand));
+          }
+        }
+        return;
+      }
+
+      if (fbKind === 'claim' && (S.phase === 'claim' || S.phase === 'bugang_claim') && S.pendingClaims) {
+        var clSeats = [];
+        for (var k = 0; k < 4; k++) {
+          if (k !== S.mySeat && S.seats[k].isHuman &&
+              S.pendingClaims.optionsBySeat[k] && !S.pendingClaims.decisionsBySeat[k]) {
+            clSeats.push(k);
+          }
+        }
+        if (clSeats.length > 0) {
+          showToast('⏰ 牌友响应超时，已自动过牌继续对局', 2200);
+          for (var m = 0; m < clSeats.length; m++) {
+            if (!S.pendingClaims) break;
+            submitClaimDecision(clSeats[m], { action: 'pass' });
+          }
+        }
+        return;
+      }
+
+      if (fbKind === 'play' && S.phase === 'play' && S.turnSeat === fbSeat) {
+        var stalledSt = S.seats[fbSeat];
+        if (!stalledSt || !stalledSt.isHuman || seatLeftTable(stalledSt)) return;
+        var tileId = pickAutoDiscardTile(fbSeat);
+        if (tileId >= 0) {
+          showSeatBubble(fbSeat, '⏰ 超时自动出牌', 1800);
+          showToast('⏰ ' + stalledSt.name + ' 出牌超时，已自动代打 ' + R.getTileShort(tileId), 2200);
+          executeDiscard(fbSeat, tileId);
+        }
+      }
+    }, fbDelayMs);
+  }
+
+  function syncTurnClock() {
+    syncHostFallbackTimer();
+    var spec = getDesiredClockSpec();
+    if (!spec) {
+      if (S.turnClockKey) stopTurnClock();
+      else renderTurnClockUi();
+      return;
+    }
+
+    if (spec.isLocal && spec.key === S.lastTimedOutKey) {
+      if (S.turnClockKey) stopTurnClock();
+      return;
+    }
+
+    if (spec.key !== S.turnClockKey) {
+      if (S.turnClockInterval) {
+        window.clearInterval(S.turnClockInterval);
+        S.turnClockInterval = null;
+      }
+      clearAutoPlayTimer();
+      S.lastTimedOutKey = '';
+      S.turnClockKey = spec.key;
+      S.turnClockKind = spec.kind;
+      S.turnClockDurationSec = spec.durationSec;
+      S.turnClockDeadline = Date.now() + spec.durationSec * 1000;
+      S.turnClockIsLocal = spec.isLocal;
+      S.turnClockSeat = spec.seatIdx;
+      S.turnClockLastTickSec = -1;
+      S.turnClockTimedOut = false;
+      S.turnClockInterval = window.setInterval(onTurnClockTick, 200);
+      renderTurnClockUi();
+      if (spec.isLocal && S.autoPlayMode) {
+        scheduleAutoPlayAction(spec.key);
+      }
+      return;
+    }
+
+    renderTurnClockUi();
+    if (spec.isLocal && S.autoPlayMode && !S.autoPlayTimer) {
+      scheduleAutoPlayAction(spec.key);
+    }
+  }
+
+  function setAutoPlayMode(enabled, reason) {
+    var next = Boolean(enabled);
+    if (next) {
+      var mySt = !S.isStandby && S.mySeat >= 0 ? S.seats[S.mySeat] : null;
+      if (!mySt || seatLeftTable(mySt) || S.phase === 'idle' || S.phase === 'end') return;
+      S.autoPlayMode = true;
+      S.lastAutoActedKey = '';
+      if (reason === 'button') {
+        showToast('🤖 已开启托管代打，点「取消托管」或任意手牌随时切回手打', 2300);
+      }
+    } else {
+      clearAutoPlayTimer();
+      S.autoPlayMode = false;
+      S.consecutiveTimeouts = 0;
+      S.lastAutoActedKey = '';
+      if (reason === 'button') {
+        showToast('🐾 已取消托管，恢复手动操作', 1900);
+      } else if (reason === 'manual') {
+        showToast('🐾 已退出托管，恢复手动出牌', 1900);
+      }
+    }
+    renderSelfHandAndControls();
+    syncTurnClock();
+  }
+
+  function onManualPlayerAction() {
+    S.consecutiveTimeouts = 0;
+    if (S.autoPlayMode) {
+      clearAutoPlayTimer();
+      S.autoPlayMode = false;
+      S.lastAutoActedKey = '';
+      showToast('🐾 已退出托管，恢复手动操作', 1800);
     }
   }
 
@@ -1744,6 +2360,7 @@
 
     // Guest receives standby role notice (unicast from Host)
     if (k === 'sb' && !S.isHost) {
+      resetTurnClockAndAutoPlay();
       S.isStandby = true;
       S.standbyReplaceSeat = typeof payload.ai === 'number' ? payload.ai : -1;
       S.mySeat = -1;
@@ -1780,10 +2397,18 @@
       var chiList = (payload.ch || []).map(function (p) {
         return [R.codeToId(p[0]), R.codeToId(p[1])];
       });
+      var incomingClaimTile = R.codeToId(payload.t);
+      var incomingQg = Boolean(payload.qg);
+      var prevClaim = S.guestPendingClaim;
+      if (!prevClaim || prevClaim.roundNo !== payload.r || prevClaim.fromSeat !== payload.fr ||
+          prevClaim.tile !== incomingClaimTile || prevClaim.isQiangGang !== incomingQg) {
+        S.claimSeq++;
+      }
       S.guestPendingClaim = {
+        roundNo: payload.r,
         fromSeat: payload.fr,
-        tile: R.codeToId(payload.t),
-        isQiangGang: Boolean(payload.qg),
+        tile: incomingClaimTile,
+        isQiangGang: incomingQg,
         opts: {
           hu: Boolean(payload.hu),
           gang: Boolean(payload.gn),
@@ -1833,6 +2458,7 @@
         ? { seat: payload.ls, tile: R.codeToId(payload.lt) }
         : null;
       if (isNewRound) {
+        resetTurnClockAndAutoPlay();
         var hasFreshHand = S.handRoundNo === payload.r && !S.isStandby && S.mySeat >= 0 && S.seats[S.mySeat];
         var savedHand = hasFreshHand ? S.seats[S.mySeat].hand.slice() : [];
         var savedDrawn = hasFreshHand ? S.seats[S.mySeat].drawnTile : null;
@@ -1850,6 +2476,8 @@
         S.lbSubmittedRoundToken = '';
         S.lbLastSubmit = null;
         hideModal('settle-modal');
+      } else if (S.phase === 'end') {
+        resetTurnClockAndAutoPlay();
       }
       if (S.phase !== 'claim' && S.phase !== 'bugang_claim') {
         S.guestPendingClaim = null;
@@ -1926,6 +2554,7 @@
           S.roomRoundSeq = Math.floor(payload.rsq);
         }
         S.phase = 'end';
+        resetTurnClockAndAutoPlay();
         recordLocalResult();
         openSettlementModal();
       }
@@ -1938,6 +2567,7 @@
         S.roomRoundSeq = Math.floor(payload.rsq);
       }
       S.phase = 'end';
+      resetTurnClockAndAutoPlay();
       for (var d = 0; d < 4; d++) {
         S.seats[d].roundDelta = payload.dt[d];
         S.seats[d].score = payload.sc[d];
@@ -2014,6 +2644,7 @@
 
   function startNewRound(nextMode, keepScores) {
     clearAiTimer();
+    resetTurnClockAndAutoPlay();
     var prevMode = S.mode;
     if (nextMode) S.mode = R.normalizeMode(nextMode);
     var modeChanged = prevMode !== S.mode;
@@ -2130,6 +2761,7 @@
 
     S.phase = 'play';
     S.turnSeat = seatIdx;
+    S.playTurnSeq++;
     S.pendingClaims = null;
     S.afterGangDraw = Boolean(isGangReplacement);
     S.riichiSelecting = false;
@@ -2323,6 +2955,7 @@
 
     // Enter Claim phase
     S.phase = 'claim';
+    S.claimSeq++;
     S.pendingClaims = {
       fromSeat: seatIdx,
       tile: tileId,
@@ -2495,6 +3128,7 @@
 
     S.phase = 'play';
     S.turnSeat = seatIdx;
+    S.playTurnSeq++;
     Sfx.call();
     showActionFlash('碰!', st.name + ' · ' + R.getTileLabel(tileId));
     showSeatBubble(seatIdx, '碰！' + R.getTileShort(tileId), 1600);
@@ -2538,6 +3172,7 @@
 
     S.phase = 'play';
     S.turnSeat = seatIdx;
+    S.playTurnSeq++;
     Sfx.call();
     showActionFlash('吃!', st.name + ' · ' + seq.map(R.getTileShort).join(''));
     showSeatBubble(seatIdx, '吃！', 1500);
@@ -2681,6 +3316,7 @@
 
     if (anyRob) {
       S.phase = 'bugang_claim';
+      S.claimSeq++;
       S.pendingClaims = {
         fromSeat: seatIdx,
         tile: tileId,
@@ -2996,6 +3632,8 @@
   }
 
   function finishWallExhaustion() {
+    stopTurnClock();
+    clearHostFallbackTimer();
     S.phase = 'end';
     S.pendingClaims = null;
     if (R.isSichuanFamily(S.mode)) {
@@ -3023,6 +3661,7 @@
 
   function concludeRound(nextDealer) {
     clearAiTimer();
+    resetTurnClockAndAutoPlay();
     S.phase = 'end';
     S.pendingClaims = null;
     S.guestPendingClaim = null;
@@ -3372,9 +4011,16 @@
 
   // ========================================================================= Unified Action Router (Human Local or Guest Wire)
 
-  function dispatchMyAction(payload) {
+  function dispatchMyAction(payload, opts) {
     if (S.isStandby || S.mySeat < 0) return;
+    if (!(opts && opts.isAuto)) {
+      onManualPlayerAction();
+    }
     if (S.online && !S.isHost) {
+      if (S.turnClockIsLocal && S.turnClockKey) {
+        S.lastTimedOutKey = S.turnClockKey;
+        stopTurnClock();
+      }
       sendWire(Object.assign({ k: 'act', r: S.roundNo, s: S.mySeat }, payload));
       if (payload.a !== 'dis' && payload.a !== 'riichi') {
         S.guestPendingClaim = null;
@@ -3655,9 +4301,14 @@
       $('ting-popover').classList.add('hidden');
       $('call-bar').classList.add('hidden');
       $('chi-picker').classList.add('hidden');
+      var apBtn0 = $('btn-autoplay');
+      if (apBtn0) apBtn0.classList.add('hidden');
+      var apBan0 = $('mj-autoplay-banner');
+      if (apBan0) apBan0.classList.add('hidden');
       var stPill = $('turn-status-pill');
       stPill.classList.remove('hidden');
       stPill.textContent = '👀 实时候补观战中 · 下一局自动上桌';
+      syncTurnClock();
       return;
     }
 
@@ -3798,9 +4449,18 @@
     }
 
     renderCallBar(mySt, canDiscard);
+    syncTurnClock();
   }
 
   function onSelfTileClick(idx, tileId, canDiscard, discardTingMap, lockedStanding, riichiBlocked) {
+    if (S.autoPlayMode) {
+      onManualPlayerAction();
+      renderSelfHandAndControls();
+      syncTurnClock();
+      if (!canDiscard) return;
+    } else if (S.consecutiveTimeouts > 0) {
+      S.consecutiveTimeouts = 0;
+    }
     if (!canDiscard) return;
     if (lockedStanding) {
       showToast(S.mode === 'xueliu' ? '🌊 血流已胡锁定手牌，只能打出刚摸到的牌喵~' : '⛩️ 立直状态锁定手牌，只能模切刚摸到的牌喵~', 2000);
@@ -3855,6 +4515,34 @@
     pop.appendChild(grid);
   }
 
+  function renderAutoPlayUi(mySt, callBarVisible) {
+    var toggleBtn = $('btn-autoplay');
+    var banner = $('mj-autoplay-banner');
+    var statusPill = $('turn-status-pill');
+    var canUse = !S.isStandby && S.mySeat >= 0 && mySt && !seatLeftTable(mySt) &&
+      S.phase !== 'idle' && S.phase !== 'end';
+
+    if (!canUse) {
+      if (toggleBtn) toggleBtn.classList.add('hidden');
+      if (banner) banner.classList.add('hidden');
+      return;
+    }
+
+    if (S.autoPlayMode) {
+      if (toggleBtn) toggleBtn.classList.add('hidden');
+      if (statusPill) statusPill.classList.add('hidden');
+      if (banner) {
+        banner.classList.remove('hidden');
+        banner.classList.toggle('is-compact', Boolean(callBarVisible));
+        var txtEl = banner.querySelector('.autoplay-banner-text');
+        if (txtEl) txtEl.textContent = callBarVisible ? '🤖 托管中' : '🤖 托管代打中';
+      }
+    } else {
+      if (toggleBtn) toggleBtn.classList.remove('hidden');
+      if (banner) banner.classList.add('hidden');
+    }
+  }
+
   function renderCallBar(mySt, canDiscard) {
     var bar = $('call-bar');
     var statusPill = $('turn-status-pill');
@@ -3894,6 +4582,7 @@
         var chBtn = el('button', 'call-btn call-chi', '吃');
         chBtn.type = 'button';
         chBtn.addEventListener('click', function () {
+          onManualPlayerAction();
           if (claim.opts.chi.length === 1) {
             dispatchMyAction({
               a: 'chi',
@@ -3913,6 +4602,7 @@
       passBtn.innerHTML = '过 <kbd>Space</kbd>';
       passBtn.addEventListener('click', function () { dispatchMyAction({ a: 'pass' }); });
       bar.appendChild(passBtn);
+      renderAutoPlayUi(mySt, true);
       return;
     }
 
@@ -3939,6 +4629,7 @@
             cancelR.type = 'button';
             cancelR.textContent = '取消立直';
             cancelR.addEventListener('click', function () {
+              onManualPlayerAction();
               S.riichiSelecting = false;
               S.selectedHandIdx = -1;
               renderSelfHandAndControls();
@@ -3949,6 +4640,7 @@
             rBtn.type = 'button';
             rBtn.innerHTML = '立直 <kbd>R</kbd>';
             rBtn.addEventListener('click', function () {
+              onManualPlayerAction();
               S.riichiSelecting = true;
               // Pre-select first legal Riichi discard so user can confirm immediately or pick another
               var firstLegal = selfOpts.riichiDiscards[0];
@@ -3979,6 +4671,7 @@
           });
           bar.appendChild(bgBtn);
         }
+        renderAutoPlayUi(mySt, true);
         return;
       }
     }
@@ -4004,6 +4697,7 @@
       var cur = S.seats[S.turnSeat];
       statusPill.textContent = '等待 ' + (cur ? cur.name : '对手') + ' 行动...';
     }
+    renderAutoPlayUi(mySt, false);
   }
 
   function renderChiPicker(claim) {
@@ -4110,6 +4804,7 @@
     renderSelfHandAndControls();
     renderDingqueOverlay();
     renderEmotePopover();
+    syncTurnClock();
   }
 
   // ========================================================================= Modals (Mode Picker, Settlement & Rules)
@@ -4802,6 +5497,7 @@
       '<li>未进入串门房时自动开启 <strong>单猫练牌（1 人 + 3 只智能猫 AI）</strong>；点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动入桌。</li>' +
       '<li>联机房间支持房主一键切换 6 大玩法并全桌同步；3缺1 / 2缺2 支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中掉线自动 AI 托管。</li>' +
       '<li><strong>出牌</strong>：单击选牌（带金标「听」的牌会自动预览听牌与余张），再点一次或双击直接打出。</li>' +
+      '<li><strong>倒计时 &amp; 托管</strong>：出牌 <code>20s</code>、吃/碰/杠/胡响应 <code>10s</code>、定缺 <code>15s</code>；最后 5 秒变红脉动提醒。连续超时 2 次或点 <code>🤖 托管</code> 自动进入托管代打（有胡自动胡、余牌自动出），点「取消托管」或手牌立即恢复手打。</li>' +
       '<li><strong>快捷键</strong>：<code>← / →</code> 选牌，<code>Enter</code> 出牌，<code>H</code> 胡/自摸，<code>R</code> 立直，<code>P</code> 碰，<code>G</code> 杠，<code>Space</code> 过。</li>' +
       '</ul>'
   };
@@ -4871,6 +5567,7 @@
     }
 
     if (!S.room) {
+      resetTurnClockAndAutoPlay();
       S.standbyMembers = [];
       S.isStandby = false;
       S.standbyReplaceSeat = -1;
@@ -4909,6 +5606,7 @@
 
     // Smoothly transition into multiplayer table on match success / autoJoined / 8s aiBackfill / loopback
     if ((S.room.autoJoined || S.room.aiBackfill || wasMatching || (S.room.loopback && !S.userChoseSolo)) && !S.online) {
+      resetTurnClockAndAutoPlay();
       S.online = true;
       S.userChoseSolo = false;
       buildSeats(false);
@@ -5096,6 +5794,22 @@
       S.tingPopoverOpen = false;
       renderAll();
     });
+
+    var btnAutoPlay = $('btn-autoplay');
+    if (btnAutoPlay) {
+      btnAutoPlay.addEventListener('click', function () {
+        Sfx.draw();
+        setAutoPlayMode(true, 'button');
+      });
+    }
+
+    var btnCancelAutoPlay = $('btn-cancel-autoplay');
+    if (btnCancelAutoPlay) {
+      btnCancelAutoPlay.addEventListener('click', function () {
+        Sfx.draw();
+        setAutoPlayMode(false, 'button');
+      });
+    }
 
     var btnMatch = $('btn-match');
     if (btnMatch) {
@@ -5319,6 +6033,7 @@
         var rOpts = R.getSelfTurnActions(mySt.hand, mySt.melds, buildModeCtx(S.mySeat));
         if (rOpts.canRiichi) {
           ev.preventDefault();
+          onManualPlayerAction();
           S.riichiSelecting = !S.riichiSelecting;
           if (S.riichiSelecting) {
             S.selectedHandIdx = mySt.hand.lastIndexOf(rOpts.riichiDiscards[0]);
@@ -5327,10 +6042,12 @@
         }
       } else if (ev.key === 'ArrowLeft') {
         ev.preventDefault();
+        onManualPlayerAction();
         S.selectedHandIdx = S.selectedHandIdx <= 0 ? mySt.hand.length - 1 : S.selectedHandIdx - 1;
         renderSelfHandAndControls();
       } else if (ev.key === 'ArrowRight') {
         ev.preventDefault();
+        onManualPlayerAction();
         S.selectedHandIdx = (S.selectedHandIdx + 1) % mySt.hand.length;
         renderSelfHandAndControls();
       } else if (ev.key === 'Enter' && S.selectedHandIdx >= 0 && S.selectedHandIdx < mySt.hand.length) {
@@ -5558,9 +6275,18 @@
         isStandby: S.isStandby,
         standbyCount: S.standbyMembers.length,
         aiStyle: S.aiStyle,
-        catCoins: S.catCoins
+        catCoins: S.catCoins,
+        autoPlayMode: S.autoPlayMode,
+        consecutiveTimeouts: S.consecutiveTimeouts,
+        turnClockKind: S.turnClockKind,
+        turnClockRemaining: S.turnClockKey ? getClockRemainingSec() : 0
       };
     },
+    setAutoPlay: function (enabled) { setAutoPlayMode(Boolean(enabled), 'api'); },
+    syncClock: syncTurnClock,
+    renderClock: renderTurnClockUi,
+    handleTimeout: handleLocalTimeout,
+    pickAutoDiscard: pickAutoDiscardTile,
     switchMode: function (modeId) {
       if (S.online && !S.isHost) return false;
       if (!R.MODES[modeId]) return false;

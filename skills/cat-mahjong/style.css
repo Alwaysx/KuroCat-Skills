@@ -1410,6 +1410,15 @@ html, body {
   align-self: center;
   justify-self: center;
   overflow: visible;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.table-compass.is-urgent-turn {
+  border-color: #f0607c;
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 255, 255, 0.96),
+    0 4.5px 0 #d44c68,
+    0 0 18px rgba(244, 79, 110, 0.45);
 }
 
 .compass-paw-bg {
@@ -1855,7 +1864,200 @@ html, body {
 .bottom-right-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+/* Crisp Pudding-Pop Turn Countdown Clock Pill */
+.turn-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4.5px 11px 4.5px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef6 0%, #ffefc0 60%, #ffe094 100%);
+  border: 1.8px solid #e6a234;
+  color: #7c4208;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    0 2.5px 0 #d48c20,
+    0 4px 8px rgba(196, 130, 26, 0.22);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.turn-clock-icon {
+  font-size: 12px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.turn-clock-sec {
+  min-width: 24px;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+
+.turn-clock-pill.is-claim {
+  background: linear-gradient(180deg, #fff9e4 0%, #ffe299 60%, #ffcb66 100%);
+  border-color: #e68c1c;
+  color: #7a3604;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 2.5px 0 #cc7610,
+    0 4px 10px rgba(224, 132, 20, 0.28);
+}
+
+.turn-clock-pill.is-remote {
+  background: linear-gradient(180deg, #f5fdf9 0%, #dff5ea 100%);
+  border-color: #82cfa8;
+  color: #1f6b4e;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 2px 0 #62b68c,
+    0 3px 6px rgba(56, 148, 112, 0.14);
+}
+
+.turn-clock-pill.is-urgent {
+  background: linear-gradient(180deg, #ff8da1 0%, #f44f6e 56%, #dc2f52 100%);
+  border-color: #c82245;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(138, 16, 40, 0.52);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 2.5px 0 #a81838,
+    0 0 14px rgba(244, 79, 110, 0.62);
+  animation: mjClockUrgentPulse 0.65s ease-in-out infinite;
+}
+
+.turn-clock-pill.is-urgent .turn-clock-icon {
+  animation: mjClockShake 0.45s ease-in-out infinite;
+}
+
+@keyframes mjClockUrgentPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+      0 2.5px 0 #a81838,
+      0 0 8px rgba(244, 79, 110, 0.48);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+      0 2.5px 0 #a81838,
+      0 0 18px 2px rgba(255, 92, 122, 0.78);
+  }
+}
+
+@keyframes mjClockShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+}
+
+/* Compact Pudding-Pop 🤖 托管 Toggle Pill & Active Auto-Play Banner */
+.autoplay-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4.5px 10px;
+  border-radius: 999px;
+  border: 1.6px solid #75b4f0;
+  background: linear-gradient(180deg, #f8fcff 0%, #dff0ff 60%, #c6e3ff 100%);
+  color: #215994;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 2.5px 0 #5397dc,
+    0 4px 8px rgba(68, 134, 210, 0.18);
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.12s ease;
+}
+
+.autoplay-toggle-pill:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1.5px);
+}
+
+.autoplay-toggle-pill:active {
+  transform: translateY(1.5px) scale(0.96);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 0 #5397dc;
+}
+
+.autoplay-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px 3px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffecc0 60%, #ffdc90 100%);
+  border: 1.8px solid #e69d2c;
+  color: #6b3b0e;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    0 2.5px 0 #d2841a,
+    0 5px 12px rgba(214, 134, 24, 0.24);
+  animation: popIn 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.autoplay-banner-dot {
+  color: #c97f1d;
+  font-weight: 900;
+}
+
+.autoplay-banner.is-compact {
+  gap: 4px;
+  padding: 2.5px 4px 2.5px 8px;
+  font-size: 10.5px;
+}
+
+.autoplay-banner.is-compact .autoplay-banner-dot {
+  display: none;
+}
+
+.autoplay-cancel-btn {
+  border: 1.4px solid #d94164;
+  background: linear-gradient(180deg, #ffa4b6 0%, #f25f80 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(154, 24, 54, 0.45);
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1.5px 0 #be2e50;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.autoplay-cancel-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.autoplay-cancel-btn:active {
+  transform: translateY(1px) scale(0.96);
 }
 
 .mini-tool-btn {
@@ -2333,11 +2535,25 @@ html, body {
     0 16px 32px rgba(154, 102, 28, 0.24);
 }
 
+.dingque-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
 .dingque-title {
   font-size: 16.5px;
   font-weight: 900;
   color: #6b3e16;
-  margin-bottom: 4px;
+  margin-bottom: 0;
+}
+
+.dingque-clock {
+  padding: 2.5px 9px 2.5px 7px;
+  font-size: 11.5px;
 }
 
 .dingque-sub {
@@ -3833,9 +4049,21 @@ html, body {
     grid-template-columns: repeat(5, var(--river-w));
   }
 
-  .bottom-controls-row { height: 36px; }
-  .call-btn { padding: 4.5px 12px; font-size: 12px; }
+  .bottom-controls-row { height: 36px; gap: 5px; }
+  .bottom-left-tools, .bottom-right-actions { gap: 5px; }
+  .mini-tool-btn { width: 28px; height: 28px; font-size: 12.5px; }
+  .turn-clock-pill { padding: 3px 8px 3px 7px; font-size: 11px; gap: 3px; }
+  .turn-clock-icon { font-size: 11px; }
+  .turn-clock-sec { min-width: 21px; }
+  .autoplay-toggle-pill { padding: 3.5px 8px; font-size: 10.5px; }
+  .autoplay-banner { padding: 2.5px 4px 2.5px 8px; font-size: 10.5px; gap: 4px; }
+  .autoplay-cancel-btn { padding: 2px 7px; font-size: 10px; }
+  .turn-status-pill { padding: 4px 9px; font-size: 10.5px; max-width: 196px; overflow: hidden; text-overflow: ellipsis; }
+  .call-bar { gap: 5px; }
+  .call-btn { padding: 4px 10px; font-size: 11.5px; }
+  .call-btn kbd { display: none; }
   .dingque-overlay { top: 64px; left: 96px; right: 96px; bottom: 108px; }
+  .dingque-title { font-size: 14.5px; }
 }
 
 @media (max-width: 780px) {

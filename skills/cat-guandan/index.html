@@ -276,9 +276,15 @@
         </section>
         <div id="gd-played-v1" class="gd-played-zone gd-played-right"></div>
 
-        <!-- Center Table Info + Tribute Floating Bar + Comic VFX Banner -->
+        <!-- Center Table Info + Countdown Clock + Tribute Floating Bar + Comic VFX Banner -->
         <div class="gd-center-hub">
-          <div id="gd-turn-banner" class="gd-turn-banner">轮到你出牌 · 自由领先</div>
+          <div class="gd-turn-row">
+            <div id="gd-turn-banner" class="gd-turn-banner">轮到你出牌 · 自由领先</div>
+            <div id="gd-turn-clock" class="gd-turn-clock hidden" role="timer" aria-live="off" title="当前回合倒计时">
+              <span class="gd-clock-ico" aria-hidden="true">⏰</span>
+              <span id="gd-turn-clock-sec" class="gd-clock-sec">25s</span>
+            </div>
+          </div>
           <div id="gd-tribute-bar" class="gd-tribute-bar hidden">
             <div id="gd-tribute-msg" class="gd-tribute-msg">🎁 进贡阶段</div>
             <button id="gd-btn-tribute-confirm" class="gd-btn gold sm" type="button" disabled>确认选牌</button>
@@ -306,6 +312,12 @@
 
       <!-- Action Dock Floating Inside Lower Mint Felt -->
       <section class="gd-action-dock">
+        <div id="gd-auto-banner" class="gd-auto-banner hidden" role="status" aria-live="polite">
+          <span class="gd-auto-banner-text">🤖 托管代打中</span>
+          <span class="gd-auto-banner-dot" aria-hidden="true">·</span>
+          <button id="gd-btn-auto-cancel" class="gd-auto-cancel-btn" type="button">取消托管</button>
+        </div>
+
         <div class="gd-dock-left">
           <div id="gd-seat-v0" class="gd-self-badge is-ally" data-vpos="0">
             <div class="gd-avatar-wrap self-wrap">
@@ -332,6 +344,7 @@
           <button id="gd-btn-play" class="gd-btn play" type="button" title="打出选中牌型 (快捷键 空格)" disabled>出牌</button>
           <button id="gd-btn-sf" class="gd-btn sf" type="button" title="一键选出手牌中的同花顺">同花顺</button>
           <button id="gd-btn-sort" class="gd-btn util" type="button" title="切换按点数竖列 / 炸弹置左理牌 (快捷键 S)">理牌</button>
+          <button id="gd-btn-auto" class="gd-btn util auto" type="button" title="开启或取消自动托管代打">🤖 托管</button>
           <button id="gd-btn-clear" class="gd-btn util clear hidden" type="button" title="清空当前选中手牌 (右键空白亦可)">清空</button>
         </div>
 
@@ -404,6 +417,7 @@
           <div class="gd-rule-block tip">
             <h3>4. 匹配补位与快捷操作</h3>
             <p><strong>单人即玩 &amp; 一键匹配</strong>：单人模式点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动上桌；3缺1 / 2缺2 房间支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中新真猫入房自动候补并在下局接替 AI，猫友掉线自动切换 AI 托管续打不卡局。</p>
+            <p><strong>倒计时 &amp; AFK 托管</strong>：出牌每回合 <strong>25 秒</strong>、进还贡 <strong>15 秒</strong>倒计时；连续超时 2 次或点「🤖 托管」自动开启托管代打，点「取消托管」或手动选牌立即恢复手动操作。</p>
             <p>点击列顶徽章可整列全选（一键选炸弹/对子）；点「同花顺」可一键选中手牌同花顺；按住拖动可滑动选牌；手牌区<strong>右键空白</strong>一键清空；快捷键 <code>Space</code> 出牌 / <code>H</code> 提示 / <code>P</code> 不出 / <code>S</code> 切换理牌。</p>
           </div>
         </div>

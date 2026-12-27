@@ -158,6 +158,7 @@
             <div class="ddz-avatar" data-slot="avatar"></div>
             <span class="ddz-turn-ring"></span>
             <span class="ddz-crown hidden" data-slot="crown" title="地主">👑</span>
+            <span class="ddz-seat-clock hidden" data-slot="clock" aria-hidden="true">⏰ 25s</span>
           </div>
           <div class="ddz-ribbon-plate">
             <span class="ddz-seat-name" data-slot="name">三花猫 AI</span>
@@ -185,6 +186,7 @@
             <div class="ddz-avatar" data-slot="avatar"></div>
             <span class="ddz-turn-ring"></span>
             <span class="ddz-crown hidden" data-slot="crown" title="地主">👑</span>
+            <span class="ddz-seat-clock hidden" data-slot="clock" aria-hidden="true">⏰ 25s</span>
           </div>
           <div class="ddz-ribbon-plate">
             <span class="ddz-seat-name" data-slot="name">大橘猫 AI</span>
@@ -202,9 +204,22 @@
       </section>
       <div id="ddz-played-v1" class="ddz-played-zone ddz-played-right"></div>
 
-      <!-- Center Hub: Status Banner + Bidding Controls -->
+      <!-- Center Hub: Status Banner + Turn Countdown Clock + Bidding Controls -->
       <div class="ddz-center-hub">
-        <div id="ddz-turn-banner" class="ddz-turn-banner">准备发牌…</div>
+        <div class="ddz-turn-row">
+          <div id="ddz-turn-banner" class="ddz-turn-banner">准备发牌…</div>
+          <div id="ddz-turn-clock" class="ddz-turn-clock hidden" role="timer" aria-live="off" title="当前回合倒计时">
+            <span id="ddz-turn-clock-fill" class="ddz-clock-fill" aria-hidden="true"></span>
+            <span class="ddz-clock-ring" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <circle class="ddz-clock-track" cx="12" cy="12" r="9.5" />
+                <circle id="ddz-turn-clock-arc" class="ddz-clock-arc" cx="12" cy="12" r="9.5" />
+              </svg>
+              <span class="ddz-clock-ico">⏰</span>
+            </span>
+            <span id="ddz-turn-clock-val" class="ddz-clock-val">25s</span>
+          </div>
+        </div>
         <div id="ddz-bid-bar" class="ddz-bid-bar hidden">
           <button id="ddz-bid-0" class="ddz-btn pass" type="button" data-bid="0">不叫</button>
           <button id="ddz-bid-1" class="ddz-btn hint" type="button" data-bid="1">1 分</button>
@@ -232,6 +247,12 @@
 
     <!-- Action Dock (Floating Candy Controls + Self Cat Sticker Badge) -->
     <section class="ddz-action-dock">
+      <div id="ddz-afk-banner" class="ddz-afk-banner hidden" role="status" aria-live="polite">
+        <span class="ddz-afk-dot" aria-hidden="true"></span>
+        <span class="ddz-afk-text">🤖 托管代打中</span>
+        <span class="ddz-afk-sep" aria-hidden="true">·</span>
+        <button id="ddz-btn-cancel-afk" class="ddz-afk-cancel-btn" type="button">取消托管</button>
+      </div>
       <div class="ddz-dock-left">
         <div id="ddz-seat-v0" class="ddz-self-badge is-self" data-vpos="0">
           <div class="ddz-avatar-wrap sm">
@@ -268,6 +289,7 @@
       <div class="ddz-dock-right">
         <button id="ddz-btn-layout" class="ddz-btn util" type="button" title="切换展开手牌 / 按点数叠列 (L)">排列:展开</button>
         <button id="ddz-btn-sort" class="ddz-btn util" type="button" title="切换按点数 / 炸弹置左理牌 (S)">理牌:点数</button>
+        <button id="ddz-btn-afk" class="ddz-btn util afk" type="button" title="开启或取消 AI 托管代打（连续 2 次超时自动托管）">🤖 托管</button>
         <button id="ddz-btn-clear" class="ddz-btn berry hidden" type="button" title="清空当前选中 (右键亦可)">清空</button>
         <button id="ddz-btn-pass" class="ddz-btn pass" type="button" title="本轮不出 (P)">不出</button>
         <button id="ddz-btn-hint" class="ddz-btn hint" type="button" title="智能提示可出牌型 (H)">💡 提示</button>
@@ -328,8 +350,8 @@
             <p>每出 1 个炸弹或王炸倍数 <strong>×2</strong>；地主赢且两位农民一牌未出触发 <strong>🌸 春天 ×2</strong>；农民赢且地主仅出过开局一手触发 <strong>🌸 反春天 ×2</strong>。对局按牌面结算全服通用 <strong>🪙 猫猫币</strong>（初始 10,000，斗地主/麻将/掼蛋共用；余额低于 1,000 可免费领 1,000 救济金，零充值零兑换）。</p>
           </div>
           <div class="ddz-rule-block tip">
-            <h3>4. 匹配、补位与快捷操作</h3>
-            <p><strong>单猫即玩 &amp; 一键匹配</strong>：单人模式点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动上桌；2缺1 房间支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中新真猫入房自动候补并在下局接替 AI，猫友离线自动由 AI 托管续打不卡局（4 猫房第 4 只观战）。快捷键 <code>Space</code> 出牌 / <code>H</code> 提示 / <code>P</code> 不出 / <code>S</code> 理牌 / <code>L</code> 排列。</p>
+            <h3>4. 匹配、补位、倒计时托管与快捷操作</h3>
+            <p><strong>单猫即玩 &amp; 一键匹配</strong>：单人模式点顶部「🎲 匹配牌友」可边打 AI 边排队，成房自动上桌；2缺1 房间支持「🤖 补 AI 开局」与「📣 招真猫补位」，局中新真猫入房自动候补并在下局接替 AI，猫友离线自动由 AI 托管续打不卡局（4 猫房第 4 只观战）。<strong>回合倒计时</strong>：叫分限时 15 秒、出牌限时 25 秒，连续 2 次超时或点击「🤖 托管」自动开启智能代打，手动选牌或点「取消托管」即刻接管。快捷键 <code>Space</code> 出牌 / <code>H</code> 提示 / <code>P</code> 不出 / <code>S</code> 理牌 / <code>L</code> 排列。</p>
           </div>
         </div>
       </div>

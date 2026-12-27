@@ -1485,7 +1485,16 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  max-width: calc(100% - 20px);
   pointer-events: none;
+}
+
+.gd-turn-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
 }
 
 .gd-turn-banner {
@@ -1497,6 +1506,9 @@ body {
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 3px 10px rgba(118, 152, 132, 0.18);
 }
 
@@ -1505,6 +1517,90 @@ body {
   border-color: #e9a336;
   color: #934a08;
   box-shadow: 0 3px 0 rgba(214, 142, 36, 0.45), 0 5px 14px rgba(214, 142, 36, 0.22);
+}
+
+/* Cute Pudding-Pop Turn Countdown Clock Pill */
+.gd-turn-clock {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef6 0%, #ffefc2 58%, #ffd778 100%);
+  border: 2px solid #ffffff;
+  color: #8f4a0c;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    0 3px 0 #d9952a,
+    0 5px 12px rgba(206, 136, 26, 0.28);
+  transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+
+.gd-turn-clock.is-remote {
+  background: linear-gradient(180deg, #fffef9 0%, #fff4db 62%, #ffe5b3 100%);
+  color: #875524;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    0 2.5px 0 #d6aa63,
+    0 4px 10px rgba(173, 118, 42, 0.2);
+}
+
+.gd-turn-clock.is-urgent {
+  background: linear-gradient(180deg, #ff99ab 0%, #f55068 58%, #df334e 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(138, 16, 36, 0.42);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.65),
+    0 3px 0 #b01e36,
+    0 0 16px 2px rgba(245, 80, 104, 0.56);
+  animation: gdClockUrgent 0.72s ease-in-out infinite;
+}
+
+.gd-clock-ico {
+  font-size: 12.5px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.gd-turn-clock.is-urgent .gd-clock-ico {
+  animation: gdClockRing 0.48s ease-in-out infinite;
+}
+
+.gd-clock-sec {
+  min-width: 24px;
+  text-align: center;
+  letter-spacing: 0.2px;
+}
+
+@keyframes gdClockUrgent {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.65),
+      0 3px 0 #b01e36,
+      0 0 12px 1px rgba(245, 80, 104, 0.46);
+  }
+  50% {
+    transform: scale(1.09);
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.78),
+      0 3px 0 #b01e36,
+      0 0 22px 5px rgba(255, 86, 112, 0.72);
+  }
+}
+
+@keyframes gdClockRing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
 }
 
 .gd-tribute-bar {
@@ -1653,7 +1749,76 @@ body {
 .gd-dock-center {
   flex: 1 1 auto;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
+}
+
+/* Cute Pudding-Pop AFK 托管 Floating Pill Above Action Bar */
+.gd-auto-banner {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 4px 8px 4px 13px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffef6 0%, #fff0c6 62%, #ffe092 100%);
+  border: 2px solid #ffffff;
+  color: #82440c;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.94),
+    0 3.5px 0 #d9952a,
+    0 8px 18px rgba(173, 108, 28, 0.26);
+  animation: gdAutoBannerIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.gd-auto-banner-dot {
+  opacity: 0.55;
+  font-weight: 900;
+}
+
+.gd-auto-cancel-btn {
+  appearance: none;
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  padding: 2.5px 10px;
+  background: linear-gradient(180deg, #ff99ab 0%, #f05a74 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 1.5px rgba(146, 26, 48, 0.4);
+  box-shadow: 0 2px 0 #c2354e, 0 3px 8px rgba(224, 62, 92, 0.28);
+  transition: transform 0.1s ease, filter 0.14s ease;
+}
+
+.gd-auto-cancel-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.gd-auto-cancel-btn:active {
+  transform: translateY(1.5px) scale(0.95);
+}
+
+@keyframes gdAutoBannerIn {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.88); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.gd-app.has-auto-banner .gd-played-bottom {
+  bottom: 42px;
+}
+
+.gd-app.has-auto-banner .gd-center-hub {
+  top: 56%;
 }
 
 .gd-dock-right {
@@ -1867,6 +2032,20 @@ body {
   background: linear-gradient(180deg, #fff7fb 0%, #ffdbe8 100%);
   color: #a83c5e;
   box-shadow: 0 3.5px 0 #d99ab0;
+}
+
+.gd-btn.util.auto {
+  background: linear-gradient(180deg, #f3fbff 0%, #d3edff 62%, #b5dcff 100%);
+  color: #24609e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.86);
+  box-shadow: 0 3.5px 0 #6faee6, 0 6px 12px rgba(68, 142, 212, 0.22);
+}
+
+.gd-btn.util.auto.is-active {
+  background: linear-gradient(180deg, #8fd3ff 0%, #4b9af0 62%, #3583dc 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(24, 78, 148, 0.45);
+  box-shadow: 0 3.5px 0 #2665b3, 0 0 14px 2px rgba(75, 154, 240, 0.42);
 }
 
 /* =========================================================================
@@ -3024,7 +3203,12 @@ body {
   .gd-hand-tray { height: 168px; padding: 2px 10px 6px; }
   .gd-played-top { top: 68px; }
   .gd-center-hub { top: 65%; }
+  .gd-app.has-auto-banner .gd-center-hub { top: 53%; }
+  .gd-app.has-auto-banner .gd-played-bottom { bottom: 38px; }
   .gd-played-bottom { bottom: 4px; }
+  .gd-auto-banner { padding: 3px 7px 3px 11px; font-size: 11px; bottom: calc(100% + 2px); }
+  .gd-auto-cancel-btn { padding: 2px 8px; font-size: 10.5px; }
+  .gd-turn-clock { padding: 3px 9px; font-size: 11.5px; }
   .gd-mini-card { width: 34px; height: 48px; margin-left: -13px; }
   .gd-card-center { font-size: 21px; }
   .gd-lb-list { max-height: 230px; }
@@ -3052,9 +3236,12 @@ body {
   .gd-candy-cap { font-size: 8.5px; padding: 0 4px; bottom: -5px; }
   .gd-emotes { display: none; }
   .gd-dock-left { flex: 0 0 108px; }
-  .gd-dock-right { flex: 0 0 0px; }
-  .gd-btn { padding: 6px 12px; font-size: 12.5px; }
-  .gd-btn.util { padding: 5px 9px; font-size: 11px; }
+  .gd-dock-right { display: none; }
+  .gd-dock-center { gap: 5px; }
+  .gd-btn { padding: 6px 11px; font-size: 12px; }
+  .gd-btn.util { padding: 5px 8px; font-size: 11px; }
+  .gd-turn-banner { max-width: 256px; font-size: 11.5px; padding: 4px 11px; }
+  .gd-turn-clock { padding: 3px 9px; font-size: 11.5px; }
   .gd-seat-unit.vertical { width: 96px; }
   .gd-played-left { left: 118px; }
   .gd-played-right { right: 118px; }

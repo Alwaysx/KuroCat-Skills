@@ -22,6 +22,11 @@
   var INITIAL_CAT_COINS = 10000;
   var RELIEF_THRESHOLD = 1000;
   var RELIEF_AMOUNT = 1000;
+  var TURN_PLAY_SEC = 25;
+  var TURN_TRIBUTE_SEC = 15;
+  var HOST_REMOTE_GRACE_SEC = 3;
+  var AUTO_PLAY_DELAY_MS = 800;
+  var CONSECUTIVE_TIMEOUT_AUTO_THRESHOLD = 2;
 
   // Preset stranger-safe ASCII emote dictionary (only short ASCII `id` goes over the wire)
   var EMOTES = {
@@ -135,6 +140,9 @@
     } else if (kind === 'lose') {
       playTone(440, 392, 0.18, 'sine', 0.09, 0);
       playTone(349.2, 293.7, 0.26, 'sine', 0.09, 0.16);
+    } else if (kind === 'tick') {
+      playTone(880, 720, 0.055, 'sine', 0.08, 0);
+      playTone(1174.6, 1046.5, 0.045, 'triangle', 0.045, 0.03);
     }
   }
 
@@ -253,6 +261,7 @@
   // =========================================================================
 
   var dom = {
+    app: document.getElementById('gd-app'),
     topbar: document.querySelector('.gd-topbar'),
     scoreRed: document.getElementById('gd-score-red'),
     scoreBlue: document.getElementById('gd-score-blue'),
@@ -292,15 +301,20 @@
     inviteAccept: document.getElementById('gd-invite-accept'),
     inviteDecline: document.getElementById('gd-invite-decline'),
     turnBanner: document.getElementById('gd-turn-banner'),
+    turnClock: document.getElementById('gd-turn-clock'),
+    turnClockSec: document.getElementById('gd-turn-clock-sec'),
     tributeBar: document.getElementById('gd-tribute-bar'),
     tributeMsg: document.getElementById('gd-tribute-msg'),
     btnTributeConfirm: document.getElementById('gd-btn-tribute-confirm'),
+    autoBanner: document.getElementById('gd-auto-banner'),
+    btnAutoCancel: document.getElementById('gd-btn-auto-cancel'),
     vfxBanner: document.getElementById('gd-vfx-banner'),
     vfxIcon: document.getElementById('gd-vfx-icon'),
     vfxText: document.getElementById('gd-vfx-text'),
     toast: document.getElementById('gd-toast'),
     statsMini: document.getElementById('gd-stats-mini'),
     btnSort: document.getElementById('gd-btn-sort'),
+    btnAuto: document.getElementById('gd-btn-auto'),
     btnSf: document.getElementById('gd-btn-sf'),
     btnClear: document.getElementById('gd-btn-clear'),
     btnHint: document.getElementById('gd-btn-hint'),
@@ -422,6 +436,7 @@
     tributeState: null,
     round: null, // CatGuandanRules round state
     lastOutcome: null,
+    turnEpoch: 0,
     // Client-side helper counts when non-host guest (guest only holds own hand + others' counts)
     remoteHandCounts: [27, 27, 27, 27],
   };
@@ -445,10 +460,30 @@
     sfIndex: 0,
     dragActive: false,
     dragSelectState: true,
+    autoPlayMode: false,
+    consecutiveTimeouts: 0,
+    autoPlayTimer: null,
+    autoPlayScheduledKey: '',
     aiTimer: null,
     vfxTimer: null,
     toastTimer: null,
     speechTimers: {},
+  };
+
+  var turnTimer = {
+    intervalId: null,
+    key: '',
+    seat: -1,
+    phase: '',
+    isLocal: false,
+    durationSec: TURN_PLAY_SEC,
+    startedAt: 0,
+    deadlineMs: 0,
+    hostFallbackMs: 0,
+    lastTickSec: -1,
+    localTriggered: false,
+    hostFallbackTriggered: false,
+    remoteTributeStarts: {},
   };
 
   // =========================================================================
@@ -935,6 +970,7 @@
       }
       if (needTkSync) broadcastHostTakeoverFlags();
       if (needAiUnblock) scheduleAiIfNeeded();
+      syncTurnTimer();
     }
   }
 
@@ -1064,8 +1100,11 @@
         broadcastHostTakeoverFlags();
         renderAll();
         scheduleAiIfNeeded();
+        syncTurnTimer();
       } else if (net.live && !net.isHost) {
         net.live = false;
+        clearTurnTimer(false);
+        resetAutoPlayState();
         assignSeatsFromRoom();
         showSeatSpeech(viewBaseSeat(), '🐾 房主离桌，已切回单人 AI 练习', 2800);
         startNewSeason();
@@ -1134,7 +1173,10 @@
       net.standbyReplaceSeat = typeof msg.ai === 'number' ? msg.ai : -1;
       net.mySeat = -1;
       clearSelection();
+      clearTurnTimer(false);
+      resetAutoPlayState();
       renderAll();
+      syncTurnTimer();
       return;
     }
 
@@ -1149,6 +1191,7 @@
       }
       renderTopBar();
       renderSeats();
+      syncTurnTimer();
       return;
     }
 
@@ -1166,6 +1209,7 @@
         match.remoteHandCounts[msg.s] = msg.c.length;
         clearSelection();
         renderAll();
+        syncTurnTimer();
       }
       return;
     }
@@ -1183,10 +1227,13 @@
       match.seasonNo = incomingSeason;
       match.roundNo = msg.r || 1;
       if (isFreshRound) {
+        clearTurnTimer(false);
+        resetAutoPlayState();
         ui.lastSettleCoinDelta = 0;
         ui.lastSettleCoinReason = '';
         ui.lastSettleCoinError = '';
       }
+      match.turnEpoch += 1;
       match.teamLevels = [msg.la || 2, msg.lb || 2];
       match.aceFails = Array.isArray(msg.af) && msg.af.length === 2
         ? [Math.max(0, Number(msg.af[0]) || 0), Math.max(0, Number(msg.af[1]) || 0)]
@@ -1256,6 +1303,7 @@
         playSfx('tribute');
       }
       renderAll();
+      syncTurnTimer();
       return;
     }
 
@@ -1273,12 +1321,16 @@
         match.tributeState.pendingPay = Array.isArray(msg.tp) ? msg.tp.slice() : [];
         match.tributeState.pendingReturn = Array.isArray(msg.trp) ? msg.trp.slice() : [];
       }
+      if (msg.ev === 'done' || msg.ev === 'return') {
+        match.turnEpoch += 1;
+      }
       clearSelection();
       if (msg.ev === 'done') {
         showVfx('🎁', '进还贡完成！开打', 'wind', 1500);
         playSfx('tribute');
       }
       renderAll();
+      syncTurnTimer();
       return;
     }
 
@@ -1320,6 +1372,7 @@
       }
 
       match.round.turn = msg.nt;
+      match.turnEpoch += 1;
       if (Array.isArray(msg.fo)) {
         match.round.finishOrder = msg.fo.slice();
       }
@@ -1328,8 +1381,429 @@
         handleRoundSettlement();
       } else {
         renderAll();
+        syncTurnTimer();
       }
     }
+  }
+
+  // =========================================================================
+  // TURN COUNTDOWN CLOCK, TIMEOUT AUTO-PLAY, HOST FALLBACK & AFK 托管
+  // =========================================================================
+
+  function getAllHandCounts() {
+    return [0, 1, 2, 3].map(getSeatHandCount);
+  }
+
+  function pickSmallestFreeLead(hand, level, seat) {
+    if (!Array.isArray(hand) || hand.length === 0) return null;
+    var chosen = R.chooseAiPlay({
+      seat: seat,
+      hand: hand,
+      level: level,
+      lastPlaySeat: -1,
+      lastPlayCombo: null,
+      handCounts: getAllHandCounts(),
+    });
+    if (chosen && chosen.length > 0) return chosen;
+    var sorted = R.sortCardIdsDesc(hand, level);
+    return sorted.length > 0 ? [sorted[sorted.length - 1]] : null;
+  }
+
+  function pickSmallestReturnCard(hand, level) {
+    var valid = R.getValidReturnCards(hand, level);
+    if (!valid || valid.length === 0) return null;
+    if (valid.length === 1) return valid[0];
+    var sorted = valid.slice().sort(function (a, b) {
+      return R.getCardPower(a, level) - R.getCardPower(b, level);
+    });
+    return sorted[0];
+  }
+
+  function clearAutoPlayTimer() {
+    if (ui.autoPlayTimer) {
+      clearTimeout(ui.autoPlayTimer);
+      ui.autoPlayTimer = null;
+    }
+    ui.autoPlayScheduledKey = '';
+  }
+
+  function getTurnClockRemainingSec() {
+    if (!turnTimer.key || !turnTimer.deadlineMs) return 0;
+    return Math.max(0, Math.ceil((turnTimer.deadlineMs - Date.now()) / 1000));
+  }
+
+  function renderTurnClockDisplay() {
+    if (!dom.turnClock || !dom.turnClockSec) return;
+    if (!turnTimer.key || !turnTimer.deadlineMs) {
+      dom.turnClock.classList.add('hidden');
+      dom.turnClock.classList.remove('is-urgent', 'is-remote');
+      return;
+    }
+    var remSec = getTurnClockRemainingSec();
+    dom.turnClockSec.textContent = remSec + 's';
+    dom.turnClock.classList.remove('hidden');
+    dom.turnClock.classList.toggle('is-remote', !turnTimer.isLocal);
+    dom.turnClock.classList.toggle('is-urgent', remSec <= 5);
+  }
+
+  function renderAutoPlayUI() {
+    var canPlay = !net.isStandby && net.mySeat >= 0 && match.phase !== 'settlement';
+    var isActive = Boolean(ui.autoPlayMode) && canPlay;
+    if (dom.autoBanner) {
+      dom.autoBanner.classList.toggle('hidden', !isActive);
+    }
+    if (dom.app) {
+      dom.app.classList.toggle('has-auto-banner', isActive);
+    }
+    if (dom.btnAuto) {
+      dom.btnAuto.disabled = !canPlay;
+      dom.btnAuto.classList.toggle('is-active', isActive);
+      dom.btnAuto.textContent = isActive ? '🤖 托管中' : '🤖 托管';
+      dom.btnAuto.title = isActive ? '托管代打中（点击取消托管）' : '开启自动托管代打';
+    }
+  }
+
+  function clearTurnTimer(keepRemoteTribute) {
+    if (turnTimer.intervalId) {
+      clearInterval(turnTimer.intervalId);
+      turnTimer.intervalId = null;
+    }
+    turnTimer.key = '';
+    turnTimer.seat = -1;
+    turnTimer.phase = '';
+    turnTimer.isLocal = false;
+    turnTimer.startedAt = 0;
+    turnTimer.deadlineMs = 0;
+    turnTimer.hostFallbackMs = 0;
+    turnTimer.lastTickSec = -1;
+    turnTimer.localTriggered = false;
+    turnTimer.hostFallbackTriggered = false;
+    if (!keepRemoteTribute) {
+      turnTimer.remoteTributeStarts = {};
+    }
+    renderTurnClockDisplay();
+  }
+
+  function resetAutoPlayState() {
+    clearAutoPlayTimer();
+    ui.autoPlayMode = false;
+    ui.consecutiveTimeouts = 0;
+    renderAutoPlayUI();
+  }
+
+  function enterAutoPlayMode(reason, opts) {
+    if (net.isStandby || net.mySeat < 0 || match.phase === 'settlement') return;
+    var skipSchedule = Boolean(opts && opts.skipSchedule);
+    if (ui.autoPlayMode) {
+      renderAutoPlayUI();
+      if (!skipSchedule) scheduleAutoPlayIfNeeded();
+      return;
+    }
+    ui.autoPlayMode = true;
+    renderAutoPlayUI();
+    if (reason === 'timeout') {
+      showSeatSpeech(net.mySeat, '🤖 连续超时2次，已自动托管', 2800);
+    } else {
+      playSfx('flick');
+      showSeatSpeech(net.mySeat, '🤖 已开启托管代打', 2200);
+    }
+    if (!skipSchedule) {
+      scheduleAutoPlayIfNeeded();
+    }
+  }
+
+  function exitAutoPlayMode(reason) {
+    var wasAuto = ui.autoPlayMode;
+    clearAutoPlayTimer();
+    ui.autoPlayMode = false;
+    ui.consecutiveTimeouts = 0;
+    if (wasAuto) {
+      renderAutoPlayUI();
+      if (reason === 'manual') {
+        playSfx('flick');
+        showSeatSpeech(net.mySeat, '🐾 已取消托管，恢复手动', 2000);
+      } else if (reason === 'interact') {
+        showSeatSpeech(net.mySeat, '🐾 已退出托管，恢复手动', 1800);
+      }
+    }
+  }
+
+  function computeActiveHumanTurn() {
+    if (!match.round || match.round.roundOver || match.phase === 'settlement') return null;
+
+    if (match.phase === 'play') {
+      var seat = match.round.turn;
+      if (seat < 0 || seat > 3) return null;
+      if (!seatProfiles[seat] || !seatProfiles[seat].isHuman) return null;
+      var isLocal = !net.isStandby && net.mySeat >= 0 && seat === net.mySeat;
+      return {
+        key: 'play:' + match.seasonNo + ':' + match.roundNo + ':' + match.turnEpoch + ':' + seat,
+        seat: seat,
+        phase: 'play',
+        isLocal: isLocal,
+        durationSec: TURN_PLAY_SEC,
+      };
+    }
+
+    if ((match.phase === 'tribute_pay' || match.phase === 'tribute_return') && match.tributeState) {
+      var pending =
+        match.phase === 'tribute_pay'
+          ? match.tributeState.pendingPay || []
+          : match.tributeState.pendingReturn || [];
+      if (!net.isStandby && net.mySeat >= 0 && pending.indexOf(net.mySeat) >= 0) {
+        return {
+          key: 'trib:' + match.seasonNo + ':' + match.roundNo + ':' + match.phase + ':' + net.mySeat,
+          seat: net.mySeat,
+          phase: match.phase,
+          isLocal: true,
+          durationSec: TURN_TRIBUTE_SEC,
+        };
+      }
+      for (var i = 0; i < pending.length; i++) {
+        var ps = pending[i];
+        if (seatProfiles[ps] && seatProfiles[ps].isHuman) {
+          return {
+            key: 'trib:' + match.seasonNo + ':' + match.roundNo + ':' + match.phase + ':' + ps,
+            seat: ps,
+            phase: match.phase,
+            isLocal: false,
+            durationSec: TURN_TRIBUTE_SEC,
+          };
+        }
+      }
+      return null;
+    }
+
+    return null;
+  }
+
+  function syncRemoteTributeTrackers(now) {
+    if (!net.live || !net.isHost || !match.tributeState) return;
+    if (match.phase !== 'tribute_pay' && match.phase !== 'tribute_return') {
+      turnTimer.remoteTributeStarts = {};
+      return;
+    }
+    var pending =
+      match.phase === 'tribute_pay'
+        ? match.tributeState.pendingPay || []
+        : match.tributeState.pendingReturn || [];
+    var activeKeys = {};
+    for (var i = 0; i < pending.length; i++) {
+      var s = pending[i];
+      if (s === net.mySeat) continue;
+      if (!seatProfiles[s] || !seatProfiles[s].isHuman) continue;
+      var k = 'trib:' + match.seasonNo + ':' + match.roundNo + ':' + match.phase + ':' + s;
+      activeKeys[k] = true;
+      if (!turnTimer.remoteTributeStarts[k]) {
+        turnTimer.remoteTributeStarts[k] = {
+          seat: s,
+          phase: match.phase,
+          startedAt: now,
+          deadlineMs: now + TURN_TRIBUTE_SEC * 1000,
+          fallbackMs: now + (TURN_TRIBUTE_SEC + HOST_REMOTE_GRACE_SEC) * 1000,
+          triggered: false,
+        };
+      }
+    }
+    var keys = Object.keys(turnTimer.remoteTributeStarts);
+    for (var j = 0; j < keys.length; j++) {
+      if (!activeKeys[keys[j]]) delete turnTimer.remoteTributeStarts[keys[j]];
+    }
+  }
+
+  function executeAutoPlayActionForLocal() {
+    if (net.isStandby || net.mySeat < 0 || !match.round || match.round.roundOver) return;
+    var seat = net.mySeat;
+    var hand = getMyHand();
+    if (hand.length === 0) return;
+    var lv = match.round.level;
+
+    if (match.phase === 'play' && match.round.turn === seat) {
+      var chosen = R.chooseAiPlay({
+        seat: seat,
+        hand: hand,
+        level: lv,
+        lastPlaySeat: match.round.lastPlaySeat,
+        lastPlayCombo: match.round.lastPlayCombo,
+        handCounts: getAllHandCounts(),
+      });
+      if (chosen && chosen.length > 0) {
+        executePlay(seat, chosen);
+      } else if (!match.round.lastPlayCombo || match.round.lastPlaySeat === seat) {
+        var fb = pickSmallestFreeLead(hand, lv, seat);
+        if (fb && fb.length > 0) executePlay(seat, fb);
+      } else {
+        executePass(seat);
+      }
+      return;
+    }
+
+    if (match.phase === 'tribute_pay' && match.tributeState && match.tributeState.pendingPay.indexOf(seat) >= 0) {
+      var tCard = R.chooseAiTribute(hand, lv) || R.getValidTributeCards(hand, lv)[0];
+      if (tCard) executeTributePay(seat, tCard);
+      return;
+    }
+
+    if (match.phase === 'tribute_return' && match.tributeState && match.tributeState.pendingReturn.indexOf(seat) >= 0) {
+      var rCard = R.chooseAiReturnTribute(hand, lv) || pickSmallestReturnCard(hand, lv);
+      if (rCard) executeTributeReturn(seat, rCard);
+    }
+  }
+
+  function executeTimeoutActionForSeat(seat, phase, opts) {
+    if (!match.round || match.round.roundOver) return;
+    var hand = match.round.hands[seat] || [];
+    if (hand.length === 0) return;
+    var lv = match.round.level;
+    var silentSpeech = Boolean(opts && opts.silentSpeech);
+
+    if (phase === 'play' && match.phase === 'play' && match.round.turn === seat) {
+      var isFreeLead = !match.round.lastPlayCombo || match.round.lastPlaySeat === seat;
+      if (isFreeLead) {
+        var leadCards = pickSmallestFreeLead(hand, lv, seat);
+        if (leadCards && leadCards.length > 0) {
+          if (!silentSpeech) showSeatSpeech(seat, '⏰ 超时自动出牌', 2200);
+          executePlay(seat, leadCards);
+        }
+      } else {
+        if (!silentSpeech) showSeatSpeech(seat, '⏰ 超时自动不出', 2200);
+        executePass(seat);
+      }
+      return;
+    }
+
+    if (phase === 'tribute_pay' && match.phase === 'tribute_pay' && match.tributeState && match.tributeState.pendingPay.indexOf(seat) >= 0) {
+      var tCard = R.chooseAiTribute(hand, lv) || R.getValidTributeCards(hand, lv)[0];
+      if (tCard) {
+        if (!silentSpeech) showSeatSpeech(seat, '⏰ 超时自动进贡', 2200);
+        executeTributePay(seat, tCard);
+      }
+      return;
+    }
+
+    if (phase === 'tribute_return' && match.phase === 'tribute_return' && match.tributeState && match.tributeState.pendingReturn.indexOf(seat) >= 0) {
+      var rCard = pickSmallestReturnCard(hand, lv);
+      if (rCard) {
+        if (!silentSpeech) showSeatSpeech(seat, '⏰ 超时自动还贡', 2200);
+        executeTributeReturn(seat, rCard);
+      }
+    }
+  }
+
+  function scheduleAutoPlayIfNeeded() {
+    if (!ui.autoPlayMode) return;
+    if (!turnTimer.key || !turnTimer.isLocal) return;
+    if (net.isStandby || net.mySeat < 0 || !match.round || match.round.roundOver) return;
+    if (getMyHand().length === 0) return;
+    if (ui.autoPlayScheduledKey === turnTimer.key) return;
+
+    clearAutoPlayTimer();
+    var expectedKey = turnTimer.key;
+    ui.autoPlayScheduledKey = expectedKey;
+    ui.autoPlayTimer = setTimeout(function () {
+      ui.autoPlayTimer = null;
+      if (!ui.autoPlayMode || turnTimer.key !== expectedKey || !turnTimer.isLocal) return;
+      executeAutoPlayActionForLocal();
+    }, AUTO_PLAY_DELAY_MS);
+  }
+
+  function tickTurnTimer() {
+    if (!turnTimer.key || !match.round || match.round.roundOver || match.phase === 'settlement') {
+      clearTurnTimer(false);
+      return;
+    }
+
+    var now = Date.now();
+    var remMs = Math.max(0, turnTimer.deadlineMs - now);
+    var remSec = Math.ceil(remMs / 1000);
+    renderTurnClockDisplay();
+
+    if (
+      turnTimer.isLocal &&
+      !ui.autoPlayMode &&
+      remSec <= 5 &&
+      remSec >= 1 &&
+      remSec !== turnTimer.lastTickSec
+    ) {
+      turnTimer.lastTickSec = remSec;
+      playSfx('tick');
+    }
+
+    // 1. Local human timeout at deadlineMs
+    if (turnTimer.isLocal && remMs <= 0 && !turnTimer.localTriggered) {
+      turnTimer.localTriggered = true;
+      ui.autoPlayScheduledKey = turnTimer.key;
+      var enteredAutoNow = false;
+      if (!ui.autoPlayMode) {
+        ui.consecutiveTimeouts += 1;
+        if (ui.consecutiveTimeouts >= CONSECUTIVE_TIMEOUT_AUTO_THRESHOLD) {
+          enteredAutoNow = true;
+          enterAutoPlayMode('timeout', { skipSchedule: true });
+        }
+      }
+      executeTimeoutActionForSeat(turnTimer.seat, turnTimer.phase, { silentSpeech: enteredAutoNow });
+      return;
+    }
+
+    // 2. Online Host Safety Fallback for stalled remote human seats (duration + 3s)
+    if (net.live && net.isHost) {
+      if (!turnTimer.isLocal && turnTimer.phase === 'play' && now >= turnTimer.hostFallbackMs && !turnTimer.hostFallbackTriggered) {
+        turnTimer.hostFallbackTriggered = true;
+        executeTimeoutActionForSeat(turnTimer.seat, 'play');
+        return;
+      }
+      if (match.phase === 'tribute_pay' || match.phase === 'tribute_return') {
+        var rKeys = Object.keys(turnTimer.remoteTributeStarts);
+        for (var i = 0; i < rKeys.length; i++) {
+          var entry = turnTimer.remoteTributeStarts[rKeys[i]];
+          if (entry && !entry.triggered && now >= entry.fallbackMs) {
+            entry.triggered = true;
+            executeTimeoutActionForSeat(entry.seat, entry.phase);
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  function syncTurnTimer() {
+    var now = Date.now();
+    syncRemoteTributeTrackers(now);
+    var target = computeActiveHumanTurn();
+    if (!target) {
+      clearTurnTimer(false);
+      clearAutoPlayTimer();
+      renderAutoPlayUI();
+      return;
+    }
+
+    if (turnTimer.key !== target.key) {
+      clearAutoPlayTimer();
+      var reused = !target.isLocal && turnTimer.remoteTributeStarts[target.key];
+      var startedAt = reused ? reused.startedAt : now;
+      var deadlineMs = reused ? reused.deadlineMs : startedAt + target.durationSec * 1000;
+      var fallbackMs = reused ? reused.fallbackMs : startedAt + (target.durationSec + HOST_REMOTE_GRACE_SEC) * 1000;
+
+      turnTimer.key = target.key;
+      turnTimer.seat = target.seat;
+      turnTimer.phase = target.phase;
+      turnTimer.isLocal = target.isLocal;
+      turnTimer.durationSec = target.durationSec;
+      turnTimer.startedAt = startedAt;
+      turnTimer.deadlineMs = deadlineMs;
+      turnTimer.hostFallbackMs = fallbackMs;
+      turnTimer.lastTickSec = -1;
+      turnTimer.localTriggered = false;
+      turnTimer.hostFallbackTriggered = false;
+    }
+
+    if (!turnTimer.intervalId) {
+      turnTimer.intervalId = setInterval(tickTurnTimer, 200);
+    }
+
+    renderTurnClockDisplay();
+    renderAutoPlayUI();
+    scheduleAutoPlayIfNeeded();
   }
 
   // =========================================================================
@@ -1384,8 +1858,11 @@
 
   function startRound() {
     clearAiTimer();
+    clearTurnTimer(false);
+    resetAutoPlayState();
     clearSelection();
     assignSeatsFromRoom();
+    match.turnEpoch += 1;
 
     var roundLevel = match.teamLevels[match.dealerTeam];
     var hands = R.dealHands();
@@ -1418,6 +1895,7 @@
 
     renderAll();
     scheduleAiIfNeeded();
+    syncTurnTimer();
   }
 
   function announcePlayVfx(seat, combo) {
@@ -1450,6 +1928,7 @@
     showSeatSpeech(seat, '🎁 进贡 ' + R.parseCard(cardId).label, 2200);
     if (res.stageChanged) {
       match.phase = 'tribute_return';
+      match.turnEpoch += 1;
       clearSelection();
       if (net.live && net.isHost) broadcastHostTributeSync('return');
     } else if (net.live && net.isHost) {
@@ -1457,6 +1936,7 @@
     }
     renderAll();
     scheduleAiIfNeeded();
+    syncTurnTimer();
   }
 
   function executeTributeReturn(seat, cardId) {
@@ -1472,6 +1952,7 @@
     if (res.completed) {
       match.phase = 'play';
       match.round.turn = res.leadSeat;
+      match.turnEpoch += 1;
       clearSelection();
       showVfx('✨', '进还贡完成！' + seatProfiles[res.leadSeat].nick + ' 先出', 'wind', 1600);
       if (net.live && net.isHost) broadcastHostTributeSync('done');
@@ -1480,6 +1961,7 @@
     }
     renderAll();
     scheduleAiIfNeeded();
+    syncTurnTimer();
   }
 
   function executePlay(seat, cardIds) {
@@ -1490,6 +1972,7 @@
     }
     var res = R.applyPlayAction(match.round, seat, cardIds);
     if (!res.ok) return;
+    match.turnEpoch += 1;
 
     if (seat === net.mySeat) {
       clearSelection();
@@ -1517,6 +2000,7 @@
     } else {
       renderAll();
       scheduleAiIfNeeded();
+      syncTurnTimer();
     }
   }
 
@@ -1528,6 +2012,7 @@
     }
     var res = R.applyPassAction(match.round, seat);
     if (!res.ok) return;
+    match.turnEpoch += 1;
 
     if (seat === net.mySeat) {
       clearSelection();
@@ -1549,11 +2034,15 @@
 
     renderAll();
     scheduleAiIfNeeded();
+    syncTurnTimer();
   }
 
   function handleRoundSettlement() {
     clearAiTimer();
+    clearTurnTimer(false);
+    clearAutoPlayTimer();
     match.phase = 'settlement';
+    renderAutoPlayUI();
     var fo = match.round.finishOrder.slice();
     var outcome = R.computeRoundOutcome(fo, match.teamLevels, match.dealerTeam, match.aceFails);
     match.lastOutcome = outcome;
@@ -3417,6 +3906,8 @@
     renderPlayedZones();
     renderCenterHub();
     renderActionButtons();
+    renderAutoPlayUI();
+    renderTurnClockDisplay();
     renderHandTray();
   }
 
@@ -3434,6 +3925,7 @@
 
   function setCardSelected(cardId, val) {
     if (!cardId || net.isStandby || net.mySeat < 0) return;
+    if (ui.autoPlayMode) exitAutoPlayMode('interact');
     // In tribute phase, allow selecting ONLY 1 eligible card!
     if (match.phase === 'tribute_pay' || match.phase === 'tribute_return') {
       var hand = getMyHand();
@@ -3459,6 +3951,7 @@
 
   function toggleColumnSelection(colCards) {
     if (match.phase !== 'play') return;
+    if (ui.autoPlayMode) exitAutoPlayMode('interact');
     var allSel = true;
     for (var i = 0; i < colCards.length; i++) {
       if (!ui.selected[colCards[i]]) {
@@ -3477,6 +3970,7 @@
 
   function handleSfClick() {
     if (net.isStandby || net.mySeat < 0 || match.phase !== 'play' || !match.round || match.round.roundOver) return;
+    if (ui.autoPlayMode) exitAutoPlayMode('interact');
     var sfs = getStraightFlushMoves();
     if (sfs.length === 0) {
       showSeatSpeech(net.mySeat, '🐾 当前手牌暂无同花顺喵~', 2000);
@@ -3496,6 +3990,7 @@
 
   function handleHintClick() {
     if (net.isStandby || net.mySeat < 0 || match.phase !== 'play' || !match.round || match.round.turn !== net.mySeat) return;
+    if (ui.autoPlayMode) exitAutoPlayMode('interact');
     var hand = getMyHand();
     var prevCombo = match.round.lastPlaySeat === net.mySeat ? null : match.round.lastPlayCombo;
 
@@ -3526,12 +4021,14 @@
     var prevCombo = match.round.lastPlaySeat === net.mySeat ? null : match.round.lastPlayCombo;
     var valid = R.resolvePlayAgainst(selIds, prevCombo, match.round.level);
     if (!valid) return;
+    exitAutoPlayMode('interact');
     executePlay(net.mySeat, selIds);
   }
 
   function handlePassClick() {
     if (net.isStandby || net.mySeat < 0 || match.phase !== 'play' || !match.round || match.round.turn !== net.mySeat) return;
     if (!match.round.lastPlayCombo || match.round.lastPlaySeat === net.mySeat) return;
+    exitAutoPlayMode('interact');
     executePass(net.mySeat);
   }
 
@@ -3539,6 +4036,7 @@
     if (net.isStandby || net.mySeat < 0) return;
     var sel = getSelectedCardIds();
     if (sel.length !== 1) return;
+    exitAutoPlayMode('interact');
     if (match.phase === 'tribute_pay') {
       executeTributePay(net.mySeat, sel[0]);
     } else if (match.phase === 'tribute_return') {
@@ -3602,6 +4100,19 @@
 
   if (dom.btnSf) {
     dom.btnSf.addEventListener('click', handleSfClick);
+  }
+
+  if (dom.btnAuto) {
+    dom.btnAuto.addEventListener('click', function () {
+      if (ui.autoPlayMode) exitAutoPlayMode('manual');
+      else enterAutoPlayMode('manual');
+    });
+  }
+
+  if (dom.btnAutoCancel) {
+    dom.btnAutoCancel.addEventListener('click', function () {
+      exitAutoPlayMode('manual');
+    });
   }
 
   dom.btnClear.addEventListener('click', function () {
@@ -3913,6 +4424,8 @@
 
   dom.btnSolo.addEventListener('click', function () {
     net.userChoseSolo = true;
+    clearTurnTimer(false);
+    resetAutoPlayState();
     if (net.live) {
       sendVisitPayload({ t: 'v_gd_ex', s: net.mySeat });
       if (SDK && SDK.visit) Promise.resolve(SDK.visit.exit('solo')).catch(function () {});
@@ -3933,6 +4446,8 @@
         net.live = true;
         net.waitingInvite = false;
         net.userChoseSolo = false;
+        clearTurnTimer(false);
+        resetAutoPlayState();
         assignSeatsFromRoom();
         if (net.isHost) startNewSeason();
         else {
@@ -3989,6 +4504,9 @@
   }
 
   function handleRoomUpdate(nextRoom) {
+    var prevRoomKey = net.room ? String(net.room.roomId || net.room.roomCode || 'room') : '';
+    var nextRoomKey = nextRoom ? String(nextRoom.roomId || nextRoom.roomCode || 'room') : '';
+    var roomChangedIdentity = prevRoomKey !== nextRoomKey;
     var wasMatching = net.matching;
     net.room = nextRoom || null;
     if (net.room) {
@@ -4026,14 +4544,22 @@
           showSeatSpeech(viewBaseSeat(), '⚡ 已离开串门房间，AI 自动接管完成本局', 2600);
           renderAll();
           scheduleAiIfNeeded();
+          syncTurnTimer();
           return;
         }
+        clearTurnTimer(false);
+        resetAutoPlayState();
         assignSeatsFromRoom();
         showSeatSpeech(0, '⚡ 已离开串门房间，已切回单人 AI 练习', 2600);
         startNewSeason();
         return;
       }
+      if (roomChangedIdentity) {
+        clearTurnTimer(false);
+        resetAutoPlayState();
+      }
       renderAll();
+      syncTurnTimer();
       return;
     }
 
@@ -4041,6 +4567,7 @@
     if (net.live && isActiveMultiplayerRound()) {
       reconcileActiveRoundMembers(net.room);
       renderAll();
+      syncTurnTimer();
       return;
     }
 
@@ -4048,6 +4575,8 @@
       net.live = true;
       net.waitingInvite = false;
       net.userChoseSolo = false;
+      clearTurnTimer(false);
+      resetAutoPlayState();
       assignSeatsFromRoom();
       if (net.isHost) {
         match.seasonNo = 1;
@@ -4067,8 +4596,13 @@
       return;
     }
 
+    if (roomChangedIdentity) {
+      clearTurnTimer(false);
+      resetAutoPlayState();
+    }
     assignSeatsFromRoom();
     renderAll();
+    syncTurnTimer();
   }
 
   async function boot() {
@@ -4121,7 +4655,10 @@
           if (alreadyLive && isActiveMultiplayerRound()) {
             reconcileActiveRoundMembers(net.room);
             renderAll();
+            syncTurnTimer();
           } else {
+            clearTurnTimer(false);
+            resetAutoPlayState();
             assignSeatsFromRoom();
             showSeatSpeech(viewBaseSeat(), '🎉 猫友已上桌，正式开打！', 2400);
             if (net.isHost) startNewSeason();
@@ -4144,13 +4681,17 @@
           if (net.isHost && isActiveMultiplayerRound() && net.room) {
             reconcileActiveRoundMembers(net.room);
             renderAll();
+            syncTurnTimer();
             return;
           }
           net.live = false;
+          clearTurnTimer(false);
+          resetAutoPlayState();
           assignSeatsFromRoom();
           showSeatSpeech(viewBaseSeat(), '🚪 猫友离开牌桌，AI 自动接管', 2400);
           renderAll();
           scheduleAiIfNeeded();
+          syncTurnTimer();
         }
       });
     }
@@ -4259,6 +4800,11 @@
         canClaimRelief: canClaimRelief(),
         lbBoard: ui.lbBoard,
         lbScope: ui.lbScope,
+        autoPlayMode: ui.autoPlayMode,
+        consecutiveTimeouts: ui.consecutiveTimeouts,
+        turnClockRemainingSec: getTurnClockRemainingSec(),
+        turnClockVisible: Boolean(dom.turnClock && !dom.turnClock.classList.contains('hidden')),
+        turnClockUrgent: Boolean(dom.turnClock && dom.turnClock.classList.contains('is-urgent')),
       };
     },
     openLeaderboard: function (boardOrScope, scope) {

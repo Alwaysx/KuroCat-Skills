@@ -208,8 +208,18 @@
             </div>
 
             <div class="bottom-right-actions">
+              <div id="mj-turn-clock" class="turn-clock-pill hidden" role="timer" aria-live="off" title="当前回合倒计时">
+                <span class="turn-clock-icon" aria-hidden="true">⏰</span>
+                <span id="mj-turn-clock-sec" class="turn-clock-sec">20s</span>
+              </div>
               <div id="turn-status-pill" class="turn-status-pill">单击选牌，再点出牌</div>
               <div id="call-bar" class="call-bar hidden" role="group" aria-label="吃碰杠胡操作"></div>
+              <div id="mj-autoplay-banner" class="autoplay-banner hidden" role="status" aria-live="polite">
+                <span class="autoplay-banner-text">🤖 托管代打中</span>
+                <span class="autoplay-banner-dot" aria-hidden="true">·</span>
+                <button id="btn-cancel-autoplay" class="autoplay-cancel-btn" type="button">取消托管</button>
+              </div>
+              <button id="btn-autoplay" class="autoplay-toggle-pill" type="button" title="开启托管代打（自动出牌、自摸自动胡、非胡自动过）">🤖 托管</button>
             </div>
           </div>
 
@@ -251,7 +261,13 @@
         <!-- Sichuan / Xueliu Dingque Picker (Centered in arena so bottom hand stays visible!) -->
         <div id="dingque-overlay" class="dingque-overlay hidden">
           <div class="dingque-card">
-            <div class="dingque-title" id="dingque-title">四川血战 · 请选择定缺花色</div>
+            <div class="dingque-head-row">
+              <div class="dingque-title" id="dingque-title">四川血战 · 请选择定缺花色</div>
+              <div id="dingque-clock" class="turn-clock-pill dingque-clock hidden" aria-hidden="true">
+                <span class="turn-clock-icon">⏰</span>
+                <span id="dingque-clock-sec" class="turn-clock-sec">15s</span>
+              </div>
+            </div>
             <div class="dingque-sub">胡牌时手牌中不能留有缺门花色，下方可对照自己的13张起手牌选择</div>
             <div class="dingque-btns" id="dingque-btns"></div>
           </div>

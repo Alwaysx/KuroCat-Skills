@@ -19,6 +19,12 @@
   var INITIAL_CAT_COINS = 10000;
   var RELIEF_THRESHOLD = 1000;
   var RELIEF_AMOUNT = 1000;
+  var BID_TURN_SECONDS = 15;
+  var PLAY_TURN_SECONDS = 25;
+  var REMOTE_TIMEOUT_GRACE_SECONDS = 3;
+  var AUTO_PLAY_DELAY_MS = 800;
+  var AFK_TIMEOUT_THRESHOLD = 2;
+  var CLOCK_RING_CIRCUMFERENCE = 59.69;
 
   var EMOTES = {
     hurry: { id: 'hurry', text: '⏱️ 快出牌喵~' },
@@ -162,6 +168,9 @@
     } else if (kind === 'coin') {
       playTone(880, 1174.7, 0.11, 'triangle', 0.11, 0);
       playTone(1174.7, 1568, 0.19, 'triangle', 0.12, 0.08);
+    } else if (kind === 'tick') {
+      playTone(980, 560, 0.048, 'triangle', 0.075, 0);
+      playTone(1480, 920, 0.022, 'sine', 0.035, 0.004);
     }
   }
 
@@ -281,6 +290,13 @@
     inviteAccept: document.getElementById('ddz-invite-accept'),
     inviteDecline: document.getElementById('ddz-invite-decline'),
     turnBanner: document.getElementById('ddz-turn-banner'),
+    turnClock: document.getElementById('ddz-turn-clock'),
+    turnClockFill: document.getElementById('ddz-turn-clock-fill'),
+    turnClockArc: document.getElementById('ddz-turn-clock-arc'),
+    turnClockVal: document.getElementById('ddz-turn-clock-val'),
+    afkBanner: document.getElementById('ddz-afk-banner'),
+    btnCancelAfk: document.getElementById('ddz-btn-cancel-afk'),
+    btnAfk: document.getElementById('ddz-btn-afk'),
     bidBar: document.getElementById('ddz-bid-bar'),
     bidBtns: [
       document.getElementById('ddz-bid-0'),
@@ -451,6 +467,31 @@
     springBonus: '', // '' | 'spring' | 'anti-spring'
     roundBombCount: 0,
     roundSubmitted: false,
+    turnSerial: 0,
+    redealing: false,
+  };
+
+  var turnClock = {
+    intervalId: null,
+    remoteTimerId: null,
+    autoPlayTimerId: null,
+    active: false,
+    seat: -1,
+    phase: '',
+    roundNo: 0,
+    turnSerial: -1,
+    durationSec: 0,
+    deadlineMs: 0,
+    remainingSec: 0,
+    lastTickSec: -1,
+    timeoutFired: false,
+    autoPlayFiredSerial: -1,
+  };
+
+  var afk = {
+    autoPlayMode: false,
+    consecutiveTimeouts: 0,
+    lastRoomKey: 'solo',
   };
 
   var ui = {
@@ -908,6 +949,438 @@
       clearTimeout(ui.aiTimer);
       ui.aiTimer = null;
     }
+  }
+
+  // =========================================================================
+  // TURN COUNTDOWN CLOCK (15s BID / 25s PLAY) + TIMEOUT & AFK 托管
+  // =========================================================================
+
+  function clearAutoPlayTimer() {
+    if (turnClock.autoPlayTimerId !== null) {
+      clearTimeout(turnClock.autoPlayTimerId);
+      turnClock.autoPlayTimerId = null;
+    }
+  }
+
+  function clearRemoteTimeoutTimer() {
+    if (turnClock.remoteTimerId !== null) {
+      clearTimeout(turnClock.remoteTimerId);
+      turnClock.remoteTimerId = null;
+    }
+  }
+
+  function stopTurnClock() {
+    if (turnClock.intervalId !== null) {
+      clearInterval(turnClock.intervalId);
+      turnClock.intervalId = null;
+    }
+    clearRemoteTimeoutTimer();
+    clearAutoPlayTimer();
+    turnClock.active = false;
+    turnClock.seat = -1;
+    turnClock.phase = '';
+    turnClock.roundNo = 0;
+    turnClock.turnSerial = -1;
+    turnClock.durationSec = 0;
+    turnClock.deadlineMs = 0;
+    turnClock.remainingSec = 0;
+    turnClock.lastTickSec = -1;
+    turnClock.timeoutFired = false;
+    turnClock.autoPlayFiredSerial = -1;
+    renderTurnClockUI();
+  }
+
+  function resetAfkState() {
+    clearAutoPlayTimer();
+    afk.autoPlayMode = false;
+    afk.consecutiveTimeouts = 0;
+    turnClock.autoPlayFiredSerial = -1;
+    renderAfkUI();
+  }
+
+  function getCurrentRoomKey() {
+    if (!net.room) return 'solo';
+    var rid =
+      (typeof net.room.roomId === 'string' && net.room.roomId.trim()) ||
+      (typeof net.room.roomCode === 'string' && net.room.roomCode.trim()) ||
+      '';
+    return 'room:' + (rid || 'default');
+  }
+
+  function pickSmallestLegalPlay(handIds) {
+    if (!Array.isArray(handIds) || handIds.length === 0) return [];
+    var sorted = R.sortCardIds(handIds, 'rank');
+    if (sorted.length > 0) {
+      var smallestId = sorted[sorted.length - 1];
+      if (R.resolvePlayAgainst([smallestId], null)) {
+        return [smallestId];
+      }
+    }
+    var moves = R.generateLegalMoves(handIds, null);
+    if (moves && moves.length > 0 && moves[0].cardIds && moves[0].cardIds.length > 0) {
+      return moves[0].cardIds;
+    }
+    return [handIds[0]];
+  }
+
+  function pickSmartAutoPlay(seat) {
+    var handIds = seat === net.mySeat ? getMyHand() : (game.hands[seat] || []);
+    if (!handIds || handIds.length === 0) return { action: 'pass', cardIds: [] };
+    var prevPlay = game.lastPlaySeat === seat ? null : game.lastPlay;
+    var res = R.decideAiPlay({
+      seat: seat,
+      handIds: handIds,
+      prevPlay: prevPlay,
+      lastPlaySeat: game.lastPlaySeat,
+      landlordSeat: game.landlordSeat,
+      handCounts: [getSeatHandCount(0), getSeatHandCount(1), getSeatHandCount(2)],
+    });
+    if (res && res.action === 'play' && Array.isArray(res.cardIds) && res.cardIds.length > 0) {
+      if (R.resolvePlayAgainst(res.cardIds, prevPlay)) {
+        return { action: 'play', cardIds: res.cardIds };
+      }
+    }
+    if (!prevPlay) {
+      return { action: 'play', cardIds: pickSmallestLegalPlay(handIds) };
+    }
+    return { action: 'pass', cardIds: [] };
+  }
+
+  function renderAfkUI() {
+    var isPlayer = !net.isSpectator && !net.isStandby && net.mySeat >= 0;
+    var inActiveRound = game.phase === 'bidding' || game.phase === 'playing';
+    if (dom.btnAfk) {
+      dom.btnAfk.classList.toggle('hidden', !isPlayer);
+      dom.btnAfk.classList.toggle('is-active', Boolean(afk.autoPlayMode));
+      dom.btnAfk.textContent = afk.autoPlayMode ? '🤖 托管中' : '🤖 托管';
+      dom.btnAfk.title = afk.autoPlayMode
+        ? '点击取消 AI 托管代打'
+        : '开启 AI 托管代打（连续 2 次超时也会自动开启）';
+    }
+    if (dom.afkBanner) {
+      dom.afkBanner.classList.toggle('hidden', !(isPlayer && inActiveRound && afk.autoPlayMode));
+    }
+  }
+
+  function setAutoPlayMode(enabled, notify) {
+    var next = Boolean(enabled);
+    if (next && (net.isSpectator || net.isStandby || net.mySeat < 0)) return;
+    afk.autoPlayMode = next;
+    if (!next) {
+      afk.consecutiveTimeouts = 0;
+      clearAutoPlayTimer();
+      turnClock.autoPlayFiredSerial = -1;
+    }
+    renderAfkUI();
+    if (notify) {
+      playSfx('flick');
+      showToast(
+        next ? '🤖 已开启托管代打，轮到你时自动出牌' : '🐾 已取消托管，恢复手动出牌',
+        2100,
+      );
+    }
+    if (next) {
+      scheduleAutoPlayIfNeeded();
+    }
+  }
+
+  function onManualPlayerAction(silent) {
+    afk.consecutiveTimeouts = 0;
+    if (afk.autoPlayMode) {
+      afk.autoPlayMode = false;
+      clearAutoPlayTimer();
+      turnClock.autoPlayFiredSerial = -1;
+      renderAfkUI();
+      if (!silent) {
+        showToast('🐾 已取消托管，恢复手动出牌', 1900);
+      }
+    }
+  }
+
+  function renderTurnClockUI() {
+    var active = Boolean(turnClock.active && turnClock.durationSec > 0);
+    var remainSec = active ? Math.max(0, turnClock.remainingSec) : 0;
+    var isUrgent = active && remainSec <= 5;
+    var remainMs = active ? Math.max(0, turnClock.deadlineMs - Date.now()) : 0;
+    var pct = active ? Math.max(0, Math.min(1, remainMs / (turnClock.durationSec * 1000))) : 0;
+
+    if (dom.turnClock) {
+      dom.turnClock.classList.toggle('hidden', !active);
+      dom.turnClock.classList.toggle('is-urgent', isUrgent);
+    }
+    if (dom.turnClockVal && active) {
+      dom.turnClockVal.textContent = remainSec + 's';
+    }
+    if (dom.turnClockFill && active) {
+      dom.turnClockFill.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+    }
+    if (dom.turnClockArc && active) {
+      var offset = CLOCK_RING_CIRCUMFERENCE * (1 - pct);
+      dom.turnClockArc.style.strokeDashoffset = offset.toFixed(2);
+    }
+
+    // Remote human opponent seat badge glow
+    for (var vpos = 1; vpos <= 2; vpos++) {
+      var seatEl = dom.seats[vpos];
+      if (!seatEl) continue;
+      var seatClockEl = seatEl.querySelector('[data-slot="clock"]');
+      if (!seatClockEl) continue;
+      var seat = vposToSeat(vpos);
+      var prof = seatProfiles[seat];
+      var showOnSeat = Boolean(
+        active &&
+        seat === turnClock.seat &&
+        seat !== net.mySeat &&
+        prof &&
+        prof.isHuman,
+      );
+      seatClockEl.classList.toggle('hidden', !showOnSeat);
+      seatClockEl.classList.toggle('is-urgent', showOnSeat && isUrgent);
+      if (showOnSeat) {
+        seatClockEl.textContent = '⏰ ' + remainSec + 's';
+      }
+    }
+  }
+
+  function handleLocalTurnTimeout(snapRound, snapPhase, snapSeat, snapSerial) {
+    if (
+      game.roundNo !== snapRound ||
+      game.phase !== snapPhase ||
+      game.turn !== snapSeat ||
+      game.turnSerial !== snapSerial ||
+      game.redealing ||
+      net.isSpectator ||
+      net.isStandby ||
+      snapSeat !== net.mySeat
+    ) {
+      return;
+    }
+
+    afk.consecutiveTimeouts += 1;
+    turnClock.autoPlayFiredSerial = snapSerial;
+    var enteredAfk = false;
+    if (!afk.autoPlayMode && afk.consecutiveTimeouts >= AFK_TIMEOUT_THRESHOLD) {
+      afk.autoPlayMode = true;
+      enteredAfk = true;
+      renderAfkUI();
+      showToast('🤖 连续 2 次超时，已自动开启托管代打喵~', 2800);
+    }
+
+    if (snapPhase === 'bidding') {
+      showSeatSpeech(snapSeat, enteredAfk ? '🤖 超时自动不叫 · 已托管' : '⏰ 超时自动不叫', 2000);
+      executeBid(snapSeat, 0);
+      return;
+    }
+
+    if (snapPhase === 'playing') {
+      var prevPlay = game.lastPlaySeat === snapSeat ? null : game.lastPlay;
+      if (!prevPlay) {
+        var hand = getMyHand();
+        var autoCards = pickSmallestLegalPlay(hand);
+        if (autoCards.length > 0) {
+          showSeatSpeech(snapSeat, enteredAfk ? '🤖 超时自动出牌 · 已托管' : '⏰ 超时自动出最小牌', 2000);
+          executePlay(snapSeat, autoCards);
+        }
+      } else {
+        showSeatSpeech(snapSeat, enteredAfk ? '🤖 超时自动不出 · 已托管' : '⏰ 超时自动不出', 2000);
+        executePass(snapSeat);
+      }
+    }
+  }
+
+  function handleRemoteHostTimeout(snapRound, snapPhase, snapSeat, snapSerial) {
+    if (
+      !net.live ||
+      !net.isHost ||
+      game.roundNo !== snapRound ||
+      game.phase !== snapPhase ||
+      game.turn !== snapSeat ||
+      game.turnSerial !== snapSerial ||
+      game.redealing ||
+      snapSeat === net.mySeat ||
+      !seatProfiles[snapSeat] ||
+      !seatProfiles[snapSeat].isHuman
+    ) {
+      return;
+    }
+
+    if (snapPhase === 'bidding') {
+      showSeatSpeech(snapSeat, '⏰ 超时自动不叫', 2000);
+      executeBid(snapSeat, 0);
+      return;
+    }
+
+    if (snapPhase === 'playing') {
+      var prevPlay = game.lastPlaySeat === snapSeat ? null : game.lastPlay;
+      if (!prevPlay) {
+        var autoCards = pickSmallestLegalPlay(game.hands[snapSeat]);
+        if (autoCards.length > 0) {
+          showSeatSpeech(snapSeat, '⏰ 超时自动出牌', 2000);
+          executePlay(snapSeat, autoCards);
+        }
+      } else {
+        showSeatSpeech(snapSeat, '⏰ 超时自动不出', 2000);
+        executePass(snapSeat);
+      }
+    }
+  }
+
+  function scheduleAutoPlayIfNeeded() {
+    clearAutoPlayTimer();
+    if (!afk.autoPlayMode) return;
+    if (net.isSpectator || net.isStandby || net.mySeat < 0) return;
+    if (game.redealing || (game.phase !== 'bidding' && game.phase !== 'playing')) return;
+    if (game.turn !== net.mySeat) return;
+    if (turnClock.autoPlayFiredSerial === game.turnSerial) return;
+    if (game.phase === 'playing' && getMyHand().length === 0) return;
+
+    var snapRound = game.roundNo;
+    var snapPhase = game.phase;
+    var snapSeat = game.turn;
+    var snapSerial = game.turnSerial;
+
+    turnClock.autoPlayTimerId = setTimeout(function () {
+      turnClock.autoPlayTimerId = null;
+      if (
+        !afk.autoPlayMode ||
+        game.redealing ||
+        game.roundNo !== snapRound ||
+        game.phase !== snapPhase ||
+        game.turn !== snapSeat ||
+        game.turnSerial !== snapSerial ||
+        net.isSpectator ||
+        net.isStandby ||
+        snapSeat !== net.mySeat
+      ) {
+        return;
+      }
+      turnClock.autoPlayFiredSerial = snapSerial;
+      if (snapPhase === 'bidding') {
+        showSeatSpeech(snapSeat, '🤖 托管：不叫', 1600);
+        executeBid(snapSeat, 0);
+      } else if (snapPhase === 'playing') {
+        var pick = pickSmartAutoPlay(snapSeat);
+        if (pick.action === 'play' && pick.cardIds.length > 0) {
+          executePlay(snapSeat, pick.cardIds);
+        } else {
+          executePass(snapSeat);
+        }
+      }
+    }, AUTO_PLAY_DELAY_MS);
+  }
+
+  function tickTurnClock() {
+    if (!turnClock.active) return;
+    var remainMs = Math.max(0, turnClock.deadlineMs - Date.now());
+    var nextSec = Math.ceil(remainMs / 1000);
+    turnClock.remainingSec = nextSec;
+
+    var isMyTurn = !net.isSpectator && !net.isStandby && turnClock.seat === net.mySeat;
+    if (isMyTurn && nextSec >= 1 && nextSec <= 5 && nextSec !== turnClock.lastTickSec) {
+      turnClock.lastTickSec = nextSec;
+      playSfx('tick');
+    }
+
+    renderTurnClockUI();
+
+    if (remainMs <= 0 && !turnClock.timeoutFired) {
+      if (isMyTurn) {
+        turnClock.timeoutFired = true;
+        if (turnClock.intervalId !== null) {
+          clearInterval(turnClock.intervalId);
+          turnClock.intervalId = null;
+        }
+        handleLocalTurnTimeout(
+          turnClock.roundNo,
+          turnClock.phase,
+          turnClock.seat,
+          turnClock.turnSerial,
+        );
+      } else if (net.live && net.isHost) {
+        if (Date.now() >= turnClock.deadlineMs + REMOTE_TIMEOUT_GRACE_SECONDS * 1000) {
+          turnClock.timeoutFired = true;
+          clearRemoteTimeoutTimer();
+          if (turnClock.intervalId !== null) {
+            clearInterval(turnClock.intervalId);
+            turnClock.intervalId = null;
+          }
+          handleRemoteHostTimeout(
+            turnClock.roundNo,
+            turnClock.phase,
+            turnClock.seat,
+            turnClock.turnSerial,
+          );
+        }
+      } else {
+        turnClock.timeoutFired = true;
+        if (turnClock.intervalId !== null) {
+          clearInterval(turnClock.intervalId);
+          turnClock.intervalId = null;
+        }
+      }
+    }
+  }
+
+  function syncTurnClock() {
+    var inPhase = (game.phase === 'bidding' || game.phase === 'playing') && !game.redealing;
+    var curSeat = game.turn;
+    var prof = curSeat >= 0 && curSeat <= 2 ? seatProfiles[curSeat] : null;
+    var shouldRun = Boolean(inPhase && prof && prof.isHuman);
+
+    if (!shouldRun) {
+      if (turnClock.active || turnClock.remoteTimerId !== null || turnClock.autoPlayTimerId !== null) {
+        stopTurnClock();
+      } else {
+        renderTurnClockUI();
+      }
+      return;
+    }
+
+    var sameTurn =
+      turnClock.active &&
+      turnClock.roundNo === game.roundNo &&
+      turnClock.phase === game.phase &&
+      turnClock.seat === curSeat &&
+      turnClock.turnSerial === game.turnSerial;
+
+    if (sameTurn) {
+      renderTurnClockUI();
+      if (afk.autoPlayMode && turnClock.autoPlayTimerId === null) {
+        scheduleAutoPlayIfNeeded();
+      }
+      return;
+    }
+
+    // Start fresh turn countdown
+    stopTurnClock();
+    var dur = game.phase === 'bidding' ? BID_TURN_SECONDS : PLAY_TURN_SECONDS;
+    turnClock.active = true;
+    turnClock.seat = curSeat;
+    turnClock.phase = game.phase;
+    turnClock.roundNo = game.roundNo;
+    turnClock.turnSerial = game.turnSerial;
+    turnClock.durationSec = dur;
+    turnClock.deadlineMs = Date.now() + dur * 1000;
+    turnClock.remainingSec = dur;
+    turnClock.lastTickSec = -1;
+    turnClock.timeoutFired = false;
+
+    turnClock.intervalId = setInterval(tickTurnClock, 150);
+
+    // Host grace fallback for remote human guests (duration + 3s) so online table can NEVER deadlock
+    if (net.live && net.isHost && curSeat !== net.mySeat && prof.isHuman) {
+      var snapR = game.roundNo;
+      var snapP = game.phase;
+      var snapS = curSeat;
+      var snapSerial = game.turnSerial;
+      turnClock.remoteTimerId = setTimeout(function () {
+        turnClock.remoteTimerId = null;
+        handleRemoteHostTimeout(snapR, snapP, snapS, snapSerial);
+      }, (dur + REMOTE_TIMEOUT_GRACE_SECONDS) * 1000);
+    }
+
+    renderTurnClockUI();
+    scheduleAutoPlayIfNeeded();
   }
 
   function showVfx(icon, text, styleClass, durationMs) {
@@ -1385,6 +1858,8 @@
 
   function startNewRound(incrementRound) {
     clearAiTimer();
+    stopTurnClock();
+    resetAfkState();
     dom.settlementModal.classList.add('hidden');
     if (incrementRound) game.roundNo += 1;
 
@@ -1398,6 +1873,8 @@
 
     var dealt = R.dealNewRound();
     game.phase = 'bidding';
+    game.redealing = false;
+    game.turnSerial += 1;
     game.hands = dealt.hands;
     game.remoteCounts = [17, 17, 17];
     game.kitty = dealt.kitty;
@@ -1486,6 +1963,8 @@
         crowned = true;
       } else {
         // All 3 passed -> auto re-deal cleanly!
+        game.redealing = true;
+        stopTurnClock();
         showVfx('🔄', '三家都不叫，重新发牌！', 'combo', 1300);
         clearAiTimer();
         ui.aiTimer = setTimeout(function () {
@@ -1500,6 +1979,7 @@
       game.turn = (seat + 1) % 3;
     }
 
+    game.turnSerial += 1;
     broadcastHostBid(seat, bid, crowned);
     clearSelection();
     renderAll();
@@ -1581,6 +2061,7 @@
     applyPlayEffects(seat, play, remLen);
 
     if (remLen === 0) {
+      game.turnSerial += 1;
       finishRound(seat);
       broadcastHostPlay(seat, 'play', sortedPlayed);
       clearSelection();
@@ -1589,6 +2070,7 @@
     }
 
     game.turn = (seat + 1) % 3;
+    game.turnSerial += 1;
     broadcastHostPlay(seat, 'play', sortedPlayed);
     clearSelection();
     renderAll();
@@ -1616,6 +2098,7 @@
       game.tableSlots = [null, null, null];
     }
     game.turn = nextSeat;
+    game.turnSerial += 1;
 
     broadcastHostPlay(seat, 'pass', null);
     clearSelection();
@@ -1625,6 +2108,7 @@
 
   function finishRound(winnerSeat, remoteSpring) {
     clearAiTimer();
+    stopTurnClock();
     game.phase = 'settlement';
     game.winnerSeat = winnerSeat;
 
@@ -1885,6 +2369,7 @@
       }
       renderTopBar();
       renderSeats();
+      syncTurnClock();
       return;
     }
 
@@ -1908,9 +2393,19 @@
       clearAiTimer();
       dom.settlementModal.classList.add('hidden');
       var isFreshRound = msg.r !== game.roundNo || game.phase === 'settlement';
+      var prevPhase = game.phase;
+      var prevTurn = game.turn;
+      game.redealing = false;
       game.roundNo = msg.r || 1;
       game.phase = msg.ph || 'bidding';
       game.turn = typeof msg.tu === 'number' ? msg.tu : 0;
+      if (isFreshRound) {
+        stopTurnClock();
+        resetAfkState();
+        game.turnSerial += 1;
+      } else if (prevPhase !== game.phase || prevTurn !== game.turn) {
+        game.turnSerial += 1;
+      }
       game.bidFirstSeat = typeof msg.bf === 'number' ? msg.bf : 0;
       game.maxBid = msg.mb || 0;
       game.maxBidSeat = typeof msg.mh === 'number' ? msg.mh : -1;
@@ -2000,7 +2495,11 @@
         game.lastPlaySeat = -1;
         playSfx('crown');
         showVfx('👑', seatProfiles[game.landlordSeat].nick + ' 成为地主！', 'combo', 1500);
+      } else if (msg.ph === 'bidding' && msg.tu === bSeat && bVal === 0) {
+        game.redealing = true;
+        stopTurnClock();
       }
+      game.turnSerial += 1;
       renderAll();
       return;
     }
@@ -2011,6 +2510,7 @@
       if (Array.isArray(msg.hc)) game.remoteCounts = msg.hc.slice();
       game.multiplier = msg.bm || game.multiplier;
       game.turn = typeof msg.nt === 'number' ? msg.nt : game.turn;
+      game.turnSerial += 1;
 
       if (msg.a === 'play' && Array.isArray(msg.c)) {
         if (game.lastPlaySeat === aSeat || game.lastPlaySeat < 0) {
@@ -3137,7 +3637,9 @@
     renderPlayedZones();
     renderCenterHub();
     renderActionButtons();
+    renderAfkUI();
     renderHandTray();
+    syncTurnClock();
   }
 
   // =========================================================================
@@ -3155,6 +3657,7 @@
 
   function handleHintClick() {
     if (net.isSpectator || game.phase !== 'playing' || game.turn !== net.mySeat) return;
+    onManualPlayerAction(false);
     var hand = getMyHand();
     var prevPlay = game.lastPlaySeat === net.mySeat ? null : game.lastPlay;
     if (ui.hintCache.length === 0) {
@@ -3179,11 +3682,13 @@
     if (net.isSpectator || game.phase !== 'playing' || game.turn !== net.mySeat) return;
     var sel = getSelectedCardIds();
     if (sel.length === 0) return;
+    onManualPlayerAction(false);
     executePlay(net.mySeat, sel);
   }
 
   function handlePassClick() {
     if (net.isSpectator || game.phase !== 'playing' || game.turn !== net.mySeat) return;
+    onManualPlayerAction(false);
     executePass(net.mySeat);
   }
 
@@ -3193,6 +3698,7 @@
     if (!cardEl) return;
     var cid = cardEl.dataset.cardId;
     if (!cid) return;
+    onManualPlayerAction(false);
     ui.dragActive = true;
     ui.dragSelectState = !ui.selected[cid];
     setCardSelected(cid, ui.dragSelectState);
@@ -3226,7 +3732,23 @@
   for (var bi = 0; bi < dom.bidBtns.length; bi++) {
     dom.bidBtns[bi].addEventListener('click', function () {
       var val = Number(this.dataset.bid);
-      if (!net.isSpectator) executeBid(net.mySeat, val);
+      if (!net.isSpectator) {
+        onManualPlayerAction(false);
+        executeBid(net.mySeat, val);
+      }
+    });
+  }
+
+  if (dom.btnAfk) {
+    dom.btnAfk.addEventListener('click', function () {
+      if (net.isSpectator || net.isStandby) return;
+      setAutoPlayMode(!afk.autoPlayMode, true);
+    });
+  }
+
+  if (dom.btnCancelAfk) {
+    dom.btnCancelAfk.addEventListener('click', function () {
+      setAutoPlayMode(false, true);
     });
   }
 
@@ -3641,6 +4163,11 @@
   function handleRoomUpdate(nextRoom) {
     var wasMatching = net.matching;
     net.room = nextRoom || null;
+    var nextRoomKey = getCurrentRoomKey();
+    if (nextRoomKey !== afk.lastRoomKey) {
+      afk.lastRoomKey = nextRoomKey;
+      resetAfkState();
+    }
     if (net.room) {
       net.matching = false;
       if (typeof net.room.matchOpen === 'boolean') net.recruitOpen = net.room.matchOpen;
@@ -3919,6 +4446,12 @@
         playerId: getActivePlayerId(),
         catCoins: walletState.coins,
         reliefEligible: isReliefEligible(),
+        turnClockActive: turnClock.active,
+        turnClockRemaining: turnClock.remainingSec,
+        turnClockDuration: turnClock.durationSec,
+        turnClockUrgent: Boolean(turnClock.active && turnClock.remainingSec <= 5),
+        autoPlayMode: afk.autoPlayMode,
+        consecutiveTimeouts: afk.consecutiveTimeouts,
       };
     },
     syncWallet: function () {
