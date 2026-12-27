@@ -29,6 +29,7 @@
     "pet.react",
     "storage.local"
   ],
+  "sourceUrl": "https://github.com/qianyiai/KuroCat-Skills/tree/main/skills/cat-guandan",
   "window": {
     "mode": "panel",
     "width": 960,

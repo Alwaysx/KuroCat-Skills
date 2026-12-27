@@ -196,6 +196,9 @@
     title: $('db-title'),
     sub: $('db-sub'),
     live: $('db-live'),
+    aiFallbackWrap: $('db-ai-fallback-wrap'),
+    aiFallbackChk: $('db-chk-ai-fallback'),
+    aiFallbackLbl: $('db-ai-fallback-lbl'),
     invite: $('db-invite'),
     solo: $('db-solo'),
     rules: $('db-rules'),
@@ -270,6 +273,10 @@
   var net = {
     live: false,
     matchOn: false,
+    matching: false,
+    aiBackfillOpen: false,
+    aiFallbackEnabled: true,
+    lobbyRoom: null,
     room: null,
     mySeat: 'a',
     peerSeat: 'b',
@@ -281,6 +288,11 @@
   var meta = { name: '', avatar: '', paw: '', breed: '' };
   var stats = { wins: 0, losses: 0, pots: 0, muted: false };
   var pawCache = {};
+  var pawCacheKeys = [];
+  var PAW_CACHE_MAX = 4;
+  var tableCacheCanvas = null;
+  var tableCacheScale = 0;
+  var TABLE_CACHE_PAD = 44;
   var statsSaveTimer = 0;
   var aiTimer = 0;
 
@@ -416,14 +428,22 @@
       var g = ac.createGain();
       g.gain.value = clamp(vol || 0.6, 0.02, 1.0);
       src.connect(g);
+      var pNode = null;
       if (typeof ac.createStereoPanner === 'function' && pan) {
-        var pNode = ac.createStereoPanner();
+        pNode = ac.createStereoPanner();
         pNode.pan.value = clamp(pan, -0.7, 0.7);
         g.connect(pNode);
         pNode.connect(audio.bus);
       } else {
         g.connect(audio.bus);
       }
+      src.onended = function () {
+        try { src.disconnect(); } catch (e) {}
+        try { g.disconnect(); } catch (e) {}
+        if (pNode) {
+          try { pNode.disconnect(); } catch (e) {}
+        }
+      };
       src.start();
       return true;
     } catch (e) {
@@ -446,6 +466,10 @@
       g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
       osc.connect(g);
       g.connect(audio.bus);
+      osc.onended = function () {
+        try { osc.disconnect(); } catch (e) {}
+        try { g.disconnect(); } catch (e) {}
+      };
       osc.start();
       osc.stop(ac.currentTime + dur + 0.02);
     } catch (e) { /* ignore */ }
@@ -1013,6 +1037,10 @@
 
   function drawLoop(ts) {
     requestAnimationFrame(drawLoop);
+    if (document.hidden && G.phase !== 'shot') {
+      lastFrame = 0;
+      return;
+    }
     var dt = lastFrame ? Math.min(0.05, (ts - lastFrame) / 1000) : 0.016;
     lastFrame = ts;
     if (G.phase === 'shot') {
@@ -1032,6 +1060,7 @@
         settleShot();
       }
     }
+    if (document.hidden) return;
     updateFx(dt);
     if (ctx) {
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
@@ -1078,7 +1107,52 @@
     drawConfetti();
   }
 
+  function ensureTableCache() {
+    if (!ctx) return null;
+    var targetScale = clamp(Math.max(1, view.scale * view.dpr), 1, 2);
+    var qScale = Math.round(targetScale * 4) / 4;
+    if (tableCacheCanvas && Math.abs(tableCacheScale - qScale) < 0.01) {
+      return tableCacheCanvas;
+    }
+    var off = tableCacheCanvas || document.createElement('canvas');
+    var cw = Math.max(1, Math.ceil((W + TABLE_CACHE_PAD * 2) * qScale));
+    var ch = Math.max(1, Math.ceil((H + TABLE_CACHE_PAD * 2) * qScale));
+    if (off.width !== cw || off.height !== ch) {
+      off.width = cw;
+      off.height = ch;
+    }
+    var offCtx = off.getContext('2d');
+    if (!offCtx) return null;
+    var prevCtx = ctx;
+    try {
+      ctx = offCtx;
+      offCtx.setTransform(qScale, 0, 0, qScale, TABLE_CACHE_PAD * qScale, TABLE_CACHE_PAD * qScale);
+      offCtx.clearRect(-TABLE_CACHE_PAD, -TABLE_CACHE_PAD, W + TABLE_CACHE_PAD * 2, H + TABLE_CACHE_PAD * 2);
+      renderTableStatic();
+    } finally {
+      ctx = prevCtx;
+    }
+    tableCacheCanvas = off;
+    tableCacheScale = qScale;
+    return tableCacheCanvas;
+  }
+
   function drawTable(ts) {
+    var cached = ensureTableCache();
+    if (cached) {
+      ctx.drawImage(
+        cached,
+        -TABLE_CACHE_PAD,
+        -TABLE_CACHE_PAD,
+        W + TABLE_CACHE_PAD * 2,
+        H + TABLE_CACHE_PAD * 2
+      );
+      return;
+    }
+    renderTableStatic(ts);
+  }
+
+  function renderTableStatic(ts) {
     // 投影
     ctx.save();
     ctx.shadowColor = 'rgba(92, 48, 30, 0.32)';
@@ -1712,9 +1786,17 @@
   function getSprite(url) {
     if (!url || typeof url !== 'string' || url.indexOf('data:image/') !== 0) return null;
     if (!pawCache[url]) {
+      while (pawCacheKeys.length >= PAW_CACHE_MAX) {
+        var oldKey = pawCacheKeys.shift();
+        if (oldKey && pawCache[oldKey]) {
+          try { pawCache[oldKey].src = ''; } catch (e) {}
+          delete pawCache[oldKey];
+        }
+      }
       var img = new Image();
       img.src = url;
       pawCache[url] = img;
+      pawCacheKeys.push(url);
     }
     var im = pawCache[url];
     return im.complete && im.naturalWidth > 0 ? im : null;
@@ -1766,11 +1848,46 @@
     el.selfCard.classList.toggle('winner', G.phase === 'end' && G.winner === net.mySeat);
     el.peerCard.classList.toggle('winner', G.phase === 'end' && G.winner === net.peerSeat);
 
-    el.live.textContent = net.live ? (net.matchOn ? t('live') : t('wait')) : t('solo');
-    el.live.className = 'db-pill ' + (net.live ? (net.matchOn ? 'live' : 'wait') : 'solo');
+    el.live.textContent = net.live
+      ? (net.matchOn ? t('live') : t('wait'))
+      : net.aiBackfillOpen
+        ? (lang === 'en' ? '🟢 Recruiting · vs AI' : '🟢 招球友中 · 先打 AI')
+        : net.matching
+          ? (lang === 'en' ? '⏳ Matching…' : '⏳ 匹配球友中…')
+          : t('solo');
+    el.live.className = 'db-pill ' + (net.live ? (net.matchOn ? 'live' : 'wait') : (net.matching || net.aiBackfillOpen) ? 'wait' : 'solo');
 
     var room = net.room;
-    el.invite.disabled = !(net.live && room) || net.matchOn;
+    var canWindowMatch = Boolean(SDK && SDK.visit && typeof SDK.visit.startMatch === 'function');
+    if (el.aiFallbackWrap && el.aiFallbackChk) {
+      var showAiOpt = !net.live && canWindowMatch && !net.aiBackfillOpen;
+      el.aiFallbackWrap.classList.toggle('hidden', !showAiOpt);
+      el.aiFallbackWrap.classList.toggle('is-disabled', Boolean(net.matching));
+      el.aiFallbackChk.checked = Boolean(net.aiFallbackEnabled);
+      el.aiFallbackChk.disabled = Boolean(net.matching);
+      if (el.aiFallbackLbl) {
+        el.aiFallbackLbl.textContent = lang === 'en' ? 'AI Fill' : 'AI兜底';
+      }
+      el.aiFallbackWrap.title = lang === 'en'
+        ? 'When checked, auto-starts vs AI after 8s if no human joins (still recruiting); uncheck to wait for human only'
+        : '勾选后匹配满 8 秒无真人将自动先打 AI 并持续招球友；取消勾选则一直等待真人球友';
+    }
+    if (net.live && room) {
+      el.invite.textContent = t('invite');
+      el.invite.disabled = net.matchOn;
+    } else if (net.aiBackfillOpen) {
+      el.invite.textContent = lang === 'en' ? '🔒 Stop Recruiting' : '🔒 停止招人';
+      el.invite.disabled = false;
+    } else if (net.matching) {
+      el.invite.textContent = lang === 'en' ? '⏳ Cancel Match' : '⏳ 取消匹配';
+      el.invite.disabled = false;
+    } else if (canWindowMatch) {
+      el.invite.textContent = lang === 'en' ? '🎲 Match Opponent' : '🎲 匹配球友';
+      el.invite.disabled = false;
+    } else {
+      el.invite.textContent = t('invite');
+      el.invite.disabled = true;
+    }
     el.solo.classList.toggle('hidden', !net.live);
     el.friend.classList.toggle('hidden', !(net.live && room));
     if (room) {
@@ -1977,6 +2094,7 @@
     G.winner = s.w === 1 ? 'a' : s.w === 2 ? 'b' : 0;
     G.round = typeof s.rc === 'number' ? s.rc : G.round;
     G.shotNo = typeof s.n === 'number' ? s.n : G.shotNo;
+    if (net.live) net.matchOn = true;
     G.shot = null;
     G.isBreak = false;
     G.sinkFx = [];
@@ -2016,7 +2134,10 @@
     if (!payload || typeof payload !== 'object') return;
     var type = payload.t;
     if (type === 'hi') {
-      if (net.live && net.mySeat === 'a' && !net.matchOn) startLiveMatch(G.round || 1);
+      if (net.live && net.mySeat === 'a') {
+        if (!net.matchOn) startLiveMatch(G.round || 1);
+        else netSend(encodeState());
+      }
       return;
     }
     if (type === 'rk') {
@@ -2094,9 +2215,11 @@
     }
     updateUI();
     if (room.autoJoined) {
-      net.matchOn = true;
-      if (net.mySeat === 'a') startLiveMatch(G.round || 1);
-      else {
+      if (net.mySeat === 'a') {
+        net.matchOn = true;
+        startLiveMatch(G.round || 1);
+      } else {
+        net.matchOn = false;
         netSend({ t: 'hi', s: 0 });
         armSyncRequest();
       }
@@ -2416,7 +2539,60 @@
 
   /* ---------- 社交 ---------- */
   function invitePeer() {
-    if (!net.live || !SDK || !SDK.visit) {
+    if (!SDK || !SDK.visit) {
+      toast(t('needRoom'));
+      return;
+    }
+    // Window-only `game_lobby` match / 8s AI backfill recruiting when not in a live 2-human table
+    if (!net.live) {
+      if (net.aiBackfillOpen) {
+        net.aiBackfillOpen = false;
+        net.lobbyRoom = null;
+        if (typeof SDK.visit.leaveLobby === 'function') {
+          Promise.resolve(SDK.visit.leaveLobby()).catch(function () {});
+        }
+        toast(lang === 'en' ? 'Stopped recruiting · Solo practice' : '已关闭公开招球友，纯单人练习');
+        updateUI();
+        return;
+      }
+      if (net.matching) {
+        net.matching = false;
+        if (typeof SDK.visit.cancelMatch === 'function') {
+          Promise.resolve(SDK.visit.cancelMatch()).catch(function () {});
+        }
+        toast(lang === 'en' ? 'Match cancelled' : '已取消匹配，继续单人练习');
+        updateUI();
+        return;
+      }
+      if (typeof SDK.visit.startMatch === 'function') {
+        net.matching = true;
+        updateUI();
+        var useAiFallback = Boolean(net.aiFallbackEnabled);
+        Promise.resolve(SDK.visit.startMatch({ partyMode: 'duo', aiFallbackSec: useAiFallback ? 8 : 0 }))
+          .then(function (res) {
+            if (res && (res.ok || res.matching)) {
+              toast(
+                useAiFallback
+                  ? (lang === 'en'
+                      ? '🎲 Matching 8-Ball opponent… (vs AI auto-starts at 8s & keeps recruiting)'
+                      : '🎲 专属球友池匹配中（8 秒无真人自动先打 AI 并持续招球友）…')
+                  : (lang === 'en'
+                      ? '🎲 Matching human 8-Ball opponent… (AI fallback disabled)'
+                      : '🎲 纯真人球友匹配中（已关闭 AI 兜底，等待真人加入）…')
+              );
+            } else {
+              net.matching = false;
+              toast(t('needRoom'));
+            }
+            updateUI();
+          })
+          .catch(function (e) {
+            net.matching = false;
+            onNetError(e);
+            updateUI();
+          });
+        return;
+      }
       toast(t('needRoom'));
       return;
     }
@@ -2461,6 +2637,7 @@
             stats.losses = Number(saved.losses) || 0;
             stats.pots = Number(saved.pots) || 0;
             stats.muted = !!saved.muted;
+            if (typeof saved.aiFallback === 'boolean') net.aiFallbackEnabled = saved.aiFallback;
           }
           applyMute();
           updateUI();
@@ -2478,7 +2655,8 @@
           wins: stats.wins,
           losses: stats.losses,
           pots: stats.pots,
-          muted: stats.muted
+          muted: stats.muted,
+          aiFallback: Boolean(net.aiFallbackEnabled)
         });
         if (r && typeof r.catch === 'function') r.catch(function () {});
       } catch (e) { /* ignore */ }
@@ -2524,11 +2702,21 @@
   }
 
   function leaveLive() {
-    if (SDK && SDK.visit && typeof SDK.visit.exit === 'function') {
-      try {
-        var r = SDK.visit.exit('solo');
-        if (r && typeof r.catch === 'function') r.catch(function () {});
-      } catch (e) { /* ignore */ }
+    var wasGameLobby = Boolean((net.room && net.room.roomMode === 'game_lobby') || net.aiBackfillOpen);
+    net.aiBackfillOpen = false;
+    net.lobbyRoom = null;
+    if (SDK && SDK.visit) {
+      if (wasGameLobby && typeof SDK.visit.leaveLobby === 'function') {
+        try {
+          var rl = SDK.visit.leaveLobby();
+          if (rl && typeof rl.catch === 'function') rl.catch(function () {});
+        } catch (e) { /* ignore */ }
+      } else if (typeof SDK.visit.exit === 'function') {
+        try {
+          var r = SDK.visit.exit('solo');
+          if (r && typeof r.catch === 'function') r.catch(function () {});
+        } catch (e) { /* ignore */ }
+      }
     }
     startSolo();
   }
@@ -2574,6 +2762,14 @@
     }
 
     el.invite.addEventListener('click', invitePeer);
+    if (el.aiFallbackChk) {
+      el.aiFallbackChk.addEventListener('change', function () {
+        if (net.matching || net.live) return;
+        net.aiFallbackEnabled = Boolean(this.checked);
+        saveStatsLater();
+        updateUI();
+      });
+    }
     el.solo.addEventListener('click', leaveLive);
     el.rules.addEventListener('click', function () {
       el.rulesModal.classList.remove('hidden');
@@ -2664,13 +2860,61 @@
 
     if (!SDK.visit || typeof SDK.visit.on !== 'function') return;
 
+    SDK.visit.on('matchState', function (st) {
+      if (!st || typeof st !== 'object') return;
+      net.matching = Boolean(st.matching);
+      updateUI();
+    });
+
     SDK.visit.on('roomChanged', function (room) {
       if (!room) {
+        net.matching = false;
+        net.aiBackfillOpen = false;
+        net.lobbyRoom = null;
         handlePeerLeft();
         return;
       }
+      net.matching = false;
+      var memberCount = Array.isArray(room.members) ? room.members.length : (room.peer && room.peer.uid ? 2 : 1);
+      // 8s AI-Backfill solo `game_lobby` (1/2 open recruiting): keep seamless AI practice running while waiting for 2nd human!
+      if (room.roomMode === 'game_lobby' && memberCount < 2) {
+        var wasLive = net.live;
+        net.lobbyRoom = room;
+        net.aiBackfillOpen = Boolean(room.matchOpen !== false);
+        if (wasLive) {
+          handlePeerLeft();
+          toast(
+            lang === 'en'
+              ? 'Opponent left · Back to AI practice while recruiting a new opponent'
+              : '⚡ 对手已离开 · 已切回 AI 练习并继续公开招球友'
+          );
+        } else {
+          toast(
+            lang === 'en'
+              ? '🤖 No opponent yet — play vs AI while recruiting; real player joins automatically!'
+              : '🤖 暂未匹到球友，先由 AI 小猫陪练 · 公开招球友中，真人匹配会自动开局！'
+          );
+          updateUI();
+        }
+        return;
+      }
+      var joinedFromBackfill = net.aiBackfillOpen;
+      net.aiBackfillOpen = false;
+      net.lobbyRoom = null;
       if (!net.live || !net.room || net.room.roomId !== room.roomId) {
-        enterLive(room);
+        var normalizedRoom =
+          room.roomMode === 'game_lobby' && !room.autoJoined
+            ? Object.assign({}, room, { autoJoined: true })
+            : room;
+        enterLive(normalizedRoom);
+        if (joinedFromBackfill) {
+          var oppName = (room.peer && room.peer.nick) || t('peerName');
+          toast(
+            lang === 'en'
+              ? '🎉 Real opponent ' + oppName + ' joined — starting 1v1 match!'
+              : '🎉 真人球友「' + oppName + '」上桌接替 AI，立刻开局！'
+          );
+        }
         return;
       }
       net.room = room;

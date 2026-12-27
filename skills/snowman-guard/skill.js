@@ -426,8 +426,11 @@
     if (S.mode !== 'live' || !S.room) return;
     if (!SDK || !SDK.visit || typeof SDK.visit.send !== 'function') return;
     var t = nowMs();
-    if (t - S.lastSendAt < 50) return;
-    S.lastSendAt = t;
+    // Only throttle low-priority aiming previews (`p`); never drop critical throws (`th`), hits (`hit`), or round resets (`rs`)!
+    if (payload && payload.t === 'p') {
+      if (t - S.lastSendAt < 60) return;
+      S.lastSendAt = t;
+    }
     try {
       Promise.resolve(SDK.visit.send(payload)).catch(function () {});
     } catch (_e) {
@@ -460,7 +463,15 @@
       var a = Number(payload.a);
       var p = Number(payload.p);
       if (!isFinite(a) || !isFinite(p)) return;
-      S.peerAim = { a: clamp(a, -3.15, 3.15), p: clamp(p, 0, 1), at: nowMs() };
+      var clampedA = clamp(a, -3.15, 3.15);
+      var clampedP = clamp(p, 0, 1);
+      if (!S.peerAim) {
+        S.peerAim = { a: clampedA, p: clampedP, curA: clampedA, curP: clampedP, at: nowMs() };
+      } else {
+        S.peerAim.a = clampedA;
+        S.peerAim.p = clampedP;
+        S.peerAim.at = nowMs();
+      }
     } else if (t === 'rs') {
       remoteNextRound(Number(payload.m) === 1);
     } else if (t === 'hi') {
@@ -1282,7 +1293,7 @@
     var py = V.ground - 30;
     var dir = isMe ? aimVector() : { x: side === 'L' ? 1 : -1, y: -0.8 };
     var img = getImg(isMe ? S.self.paw : S.peer.paw);
-    var power = isMe ? S.power : S.peerAim ? S.peerAim.p : 0;
+    var power = isMe ? S.power : S.peerAim ? (typeof S.peerAim.curP === 'number' ? S.peerAim.curP : S.peerAim.p) : 0;
     var flickT = (nowMs() - (S.flick[side] || 0)) / 260;
 
     var rot = (dir.x >= 0 ? -0.18 : 0.18) * (0.5 + power);
@@ -1411,7 +1422,9 @@
   function drawPeerAim() {
     if (S.mode !== 'live' || !S.peerAim) return;
     if (nowMs() - S.peerAim.at > 700) return;
-    var dir = { x: Math.cos(S.peerAim.a), y: Math.sin(S.peerAim.a) };
+    var drawA = typeof S.peerAim.curA === 'number' ? S.peerAim.curA : S.peerAim.a;
+    var drawP = typeof S.peerAim.curP === 'number' ? S.peerAim.curP : S.peerAim.p;
+    var dir = { x: Math.cos(drawA), y: Math.sin(drawA) };
     var x0 = PAW_X[S.peerSide];
     var y0 = V.ground - 30;
     ctx.save();
@@ -1421,7 +1434,7 @@
     ctx.setLineDash([4, 6]);
     ctx.beginPath();
     ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + dir.x * (60 + S.peerAim.p * 90), y0 + dir.y * (60 + S.peerAim.p * 90));
+    ctx.lineTo(x0 + dir.x * (60 + drawP * 90), y0 + dir.y * (60 + drawP * 90));
     ctx.stroke();
     ctx.restore();
   }
@@ -1539,7 +1552,7 @@
       S.power = phase <= 1 ? phase : 2 - phase;
       S.power = clamp(S.power, 0.08, 1);
       syncPowerUi();
-      if (S.mode === 'live' && t - (S.lastPeerAimAt || 0) > 200) {
+      if (S.mode === 'live' && t - (S.lastPeerAimAt || 0) > 80) {
         S.lastPeerAimAt = t;
         var d = aimVector();
         sendNet({ t: 'p', a: r2(Math.atan2(d.y, d.x)), p: r2(S.power) });
@@ -1548,7 +1561,20 @@
       S.power = 0;
       syncPowerUi();
     }
-    if (S.peerAim && t - S.peerAim.at > 700) S.peerAim = null;
+    if (S.peerAim) {
+      if (t - S.peerAim.at > 700) {
+        S.peerAim = null;
+      } else {
+        var aimAlpha = 1 - Math.exp(-Math.min(0.05, dt || 0.016) * 16);
+        var curA = typeof S.peerAim.curA === 'number' ? S.peerAim.curA : S.peerAim.a;
+        var diffA = S.peerAim.a - curA;
+        while (diffA > Math.PI) diffA -= Math.PI * 2;
+        while (diffA < -Math.PI) diffA += Math.PI * 2;
+        S.peerAim.curA = curA + diffA * aimAlpha;
+        var curP = typeof S.peerAim.curP === 'number' ? S.peerAim.curP : S.peerAim.p;
+        S.peerAim.curP = curP + (S.peerAim.p - curP) * aimAlpha;
+      }
+    }
     stepAi(t);
     stepBalls();
   }

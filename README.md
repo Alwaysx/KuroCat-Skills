@@ -13,10 +13,11 @@
 3. **零按键内容记录**：统计类技能只能读取 Rust 内核脱敏后的每小时数字聚合，**绝不接触任何按键字符、密码框或窗口标题**。
 4. **SHA-256 强校验 + 多源加速**：客户端安装技能码（如 `KCS-DAILY-STATS`）时自动按 `kurocat.org → 腾讯云 CNB 国内镜像 → GitHub Raw` 容灾拉取，并校验 `registry.json` 中的 SHA-256 哈希。
 
-## 已收录技能（共 69 款）
+## 已收录技能（共 70 款）
 
 | 技能 | 技能码 | 版本 / API | 说明 | 作者 | 源码 |
 | --- | --- | --- | --- | --- | --- |
+| 🏎️ 四猫飞车 (`cat-box-gp`) | `KCS-CAT-BOX-GP` | v1.0.0 · API v3 | 官方出品真 3D WebGL 漂移竞速大作：5 大经典喵化赛道 + Blender 3D 三阶战车库 + 道具赛 + 460 km/h CWW 四喷 + 5 首原创人声车载电台与本地歌单，支持 1+3 智能 AI 与 2–4 猫联机飙车 | KuroCat | [skills/cat-box-gp](skills/cat-box-gp) |
 | 🃏 三猫斗地主 (`cat-doudizhu`) | `KCS-CAT-DOUDIZHU` | v1.0.0 · API v3 | 官方出品 3 猫同桌经典斗地主（1 人练牌 / 2 猫补 AI / 3 猫全真人 / 4 猫观战），标准竞技牌型校验、春天炸弹翻倍、三游互通猫猫币钱包（初始 10,000 / <1,000 领救济金）与全服猫猫币排行 | KuroCat | [skills/cat-doudizhu](skills/cat-doudizhu) |
 | 🀄 四猫麻将 (`cat-mahjong`) | `KCS-CAT-MAHJONG` | v1.0.0 · API v3 | 官方出品 4 猫同桌 6 模式麻将（川麻血战/血流成河/红中赖子/广东推倒胡/日本立直/国标大众），支持 1–4 猫串门自动补 AI、听牌算番提示、互通猫猫币钱包与 6 模式/全服排行 | KuroCat | [skills/cat-mahjong](skills/cat-mahjong) |
 | ♠️ 四猫掼蛋 (`cat-guandan`) | `KCS-CAT-GUANDAN` | v1.0.0 · API v3 | 官方出品正宗两副牌 108 张 2v2 掼蛋（红桃逢人配、同花顺压五炸、接风进贡抗贡、过 A 必带队友与竖列理牌），支持 1–4 猫串门联机、互通猫猫币钱包与全服排行 | KuroCat | [skills/cat-guandan](skills/cat-guandan) |

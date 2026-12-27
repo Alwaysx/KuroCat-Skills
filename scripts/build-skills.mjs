@@ -32,6 +32,9 @@ const ALLOWED_PERMISSIONS = new Set([
   'pet.reminder',
   'system.status',
   'file.local',
+  'aquarium.sync',
+  'pet.treat',
+  'pet.cosmetics',
 ]);
 
 const API_V2_ONLY_PERMISSIONS = new Set([
@@ -47,6 +50,12 @@ const API_V3_ONLY_PERMISSIONS = new Set([
   'pet.events',
   'pet.rhythm',
   'visit.coop',
+]);
+
+const API_V4_ONLY_PERMISSIONS = new Set([
+  'aquarium.sync',
+  'pet.treat',
+  'pet.cosmetics',
 ]);
 
 const FORBIDDEN_PATTERNS = [
@@ -172,22 +181,35 @@ function main() {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     assert(manifest.schemaVersion === 1, `${dirName}: schemaVersion must be 1`);
     assert(
-      manifest.apiVersion === 1 || manifest.apiVersion === 2 || manifest.apiVersion === 3,
-      `${dirName}: apiVersion must be 1, 2, or 3`,
+      manifest.apiVersion === 1 ||
+        manifest.apiVersion === 2 ||
+        manifest.apiVersion === 3 ||
+        manifest.apiVersion === 4,
+      `${dirName}: apiVersion must be 1, 2, 3, or 4`,
     );
     const winMode = manifest.window?.mode ?? 'panel';
     assert(
-      winMode === 'panel' || winMode === 'interactive' || winMode === 'stage-overlay',
-      `${dirName}: window.mode must be "panel", "interactive", or "stage-overlay"`,
+      winMode === 'panel' ||
+        winMode === 'interactive' ||
+        winMode === 'stage-overlay' ||
+        winMode === 'pet-scene',
+      `${dirName}: window.mode must be "panel", "interactive", "stage-overlay", or "pet-scene"`,
     );
     if (winMode === 'interactive') {
-      assert(manifest.apiVersion >= 3, `${dirName}: window.mode="interactive" requires apiVersion: 3`);
+      assert(manifest.apiVersion >= 3, `${dirName}: window.mode="interactive" requires apiVersion >= 3`);
     }
     if (winMode === 'stage-overlay') {
-      assert(manifest.apiVersion >= 3, `${dirName}: window.mode="stage-overlay" requires apiVersion: 3`);
+      assert(manifest.apiVersion >= 3, `${dirName}: window.mode="stage-overlay" requires apiVersion >= 3`);
       assert(
         Array.isArray(manifest.permissions) && manifest.permissions.includes('pet.stage'),
         `${dirName}: window.mode="stage-overlay" requires "pet.stage" permission`,
+      );
+    }
+    if (winMode === 'pet-scene') {
+      assert(manifest.apiVersion >= 4, `${dirName}: window.mode="pet-scene" requires apiVersion >= 4`);
+      assert(
+        Array.isArray(manifest.permissions) && manifest.permissions.includes('pet.stage'),
+        `${dirName}: window.mode="pet-scene" requires "pet.stage" permission`,
       );
     }
     assert(manifest.id === dirName, `${dirName}: manifest.id must match folder name`);
@@ -212,7 +234,13 @@ function main() {
       if (API_V3_ONLY_PERMISSIONS.has(perm)) {
         assert(
           manifest.apiVersion >= 3,
-          `${dirName}: permission "${perm}" requires apiVersion: 3`,
+          `${dirName}: permission "${perm}" requires apiVersion >= 3`,
+        );
+      }
+      if (API_V4_ONLY_PERMISSIONS.has(perm)) {
+        assert(
+          manifest.apiVersion >= 4,
+          `${dirName}: permission "${perm}" requires apiVersion >= 4`,
         );
       }
     }

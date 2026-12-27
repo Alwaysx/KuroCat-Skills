@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#13193c"/>
+      <stop offset="55%" stop-color="#2c1d5c"/>
+      <stop offset="100%" stop-color="#ff6b6b"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b4363"/>
+      <stop offset="100%" stop-color="#1c2138"/>
+    </linearGradient>
+    <linearGradient id="flameL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#38f0ff"/>
+      <stop offset="100%" stop-color="#5e6bff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2be83"/>
+      <stop offset="100%" stop-color="#b9783e"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <circle cx="94" cy="30" r="16" fill="#ffd87a" opacity="0.88"/>
+  <!-- 3D Road Perspective -->
+  <polygon points="50,52 78,52 122,128 6,128" fill="url(#road)"/>
+  <polygon points="48,52 52,52 14,128 6,128" fill="#ff4d6d"/>
+  <polygon points="76,52 80,52 122,128 114,128" fill="#38f0ff"/>
+  <polygon points="62,56 66,56 69,76 59,76" fill="#fff2b2" opacity="0.8"/>
+  <!-- N2O Jet Flames -->
+  <polygon points="42,96 54,96 47,124" fill="url(#flameL)"/>
+  <polygon points="74,96 86,96 81,124" fill="url(#flameL)"/>
+  <!-- Cardboard Super Kart Rear -->
+  <ellipse cx="64" cy="100" rx="34" ry="8" fill="#090b18" opacity="0.55"/>
+  <rect x="26" y="76" width="13" height="22" rx="5" fill="#171b2b" stroke="#38f0ff" stroke-width="2"/>
+  <rect x="89" y="76" width="13" height="22" rx="5" fill="#171b2b" stroke="#38f0ff" stroke-width="2"/>
+  <rect x="35" y="64" width="58" height="32" rx="9" fill="url(#box)" stroke="#7c4b22" stroke-width="2.5"/>
+  <rect x="36" y="77" width="56" height="8" fill="#ff4268"/>
+  <rect x="31" y="57" width="66" height="9" rx="4" fill="#ff4268" stroke="#ffd87a" stroke-width="2"/>
+  <circle cx="48" cy="92" r="5.5" fill="#1b2238" stroke="#38f0ff" stroke-width="2"/>
+  <circle cx="80" cy="92" r="5.5" fill="#1b2238" stroke="#38f0ff" stroke-width="2"/>
+  <!-- Cat Driver Helmet / Head -->
+  <polygon points="47,50 43,32 58,42" fill="#1c2030"/>
+  <polygon points="81,50 85,32 70,42" fill="#1c2030"/>
+  <ellipse cx="64" cy="52" rx="18" ry="15" fill="#1c2030"/>
+  <!-- Goggles & Scarf -->
+  <rect x="49" y="46" width="13" height="9" rx="4" fill="#38f0ff" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="66" y="46" width="13" height="9" rx="4" fill="#38f0ff" stroke="#ffffff" stroke-width="1.5"/>
+  <path d="M80 56 Q102 52 108 60 Q98 65 82 62 Z" fill="#ff4d6d"/>
+</svg>

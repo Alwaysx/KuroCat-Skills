@@ -18,6 +18,10 @@
         </div>
         <div class="db-top-right">
           <span class="db-pill solo" id="db-live">🤖 单人练习</span>
+          <label class="db-ai-fallback-chip hidden" id="db-ai-fallback-wrap" title="勾选后匹配满 8 秒无真人将自动先打 AI 并持续招球友；取消勾选则一直等待真人球友">
+            <input type="checkbox" id="db-chk-ai-fallback" checked />
+            <span id="db-ai-fallback-lbl">AI兜底</span>
+          </label>
           <button type="button" class="db-btn primary" id="db-invite" disabled>邀请好友</button>
           <button type="button" class="db-btn ghost hidden" id="db-solo">单人练习</button>
           <button type="button" class="db-btn ghost" id="db-rules">规则</button>

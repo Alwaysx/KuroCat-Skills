@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>猫猫飞车 3D · 经典五大喵化赛道</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="gp-app" class="gp-app">
+      <!-- Full-bleed Hardware-Accelerated True 3D WebGL Canvas (Race + Live 3D Garage Showroom!) -->
+      <canvas id="gp-canvas" class="gp-canvas" aria-label="猫猫飞车 3D 赛道与车库展示"></canvas>
+
+      <!-- Dynamic Radial Speed-Lines Overlay (fades in smoothly above 330 km/h) -->
+      <canvas id="speed-lines" class="speed-lines-canvas" aria-hidden="true"></canvas>
+
+      <!-- TOP-LEFT: N2O Cards (Speed Mode) OR 2 Item Slots (Item Mode) + Rank + Cat Roster -->
+      <aside id="hud-tl" class="hud-tl">
+        <!-- Speed Mode: 2 Golden Cat-Paw N2O Cards -->
+        <button id="btn-n2o" class="qq-n2o-strip" type="button" title="按 Ctrl 释放 N2O 大喷">
+          <span id="tank-0" class="qq-card-slot">
+            <span class="card-inner">
+              <svg class="card-emblem" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <radialGradient id="n2o-aura-0" cx="50%" cy="48%" r="54%">
+                    <stop offset="0%" stop-color="#88ffff" stop-opacity="0.95" />
+                    <stop offset="52%" stop-color="#14c4ff" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="#052a5c" stop-opacity="0.15" />
+                  </radialGradient>
+                  <linearGradient id="n2o-paw-0" x1="25%" y1="12%" x2="75%" y2="92%">
+                    <stop offset="0%" stop-color="#fff8b8" />
+                    <stop offset="42%" stop-color="#ffd53d" />
+                    <stop offset="100%" stop-color="#f58b10" />
+                  </linearGradient>
+                  <linearGradient id="n2o-bolt-0" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="55%" stop-color="#74f6ff" />
+                    <stop offset="100%" stop-color="#00b4ff" />
+                  </linearGradient>
+                </defs>
+                <rect class="emblem-bg" x="3" y="3" width="58" height="58" rx="10" fill="url(#n2o-aura-0)" />
+                <g class="emblem-arcs" fill="none" stroke="url(#n2o-bolt-0)" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 22 L17 16 L13 11 L21 7" stroke-width="2.2" />
+                  <path d="M55 21 L47 15 L52 10 L43 6" stroke-width="2.2" />
+                  <path d="M8 44 L15 39 L12 34" stroke-width="2" />
+                  <path d="M56 43 L48 38 L52 32" stroke-width="2" />
+                </g>
+                <g class="emblem-paw" fill="url(#n2o-paw-0)" stroke="#241506" stroke-width="2.1" stroke-linejoin="round">
+                  <ellipse cx="16.5" cy="28.5" rx="4.6" ry="6.2" transform="rotate(-22 16.5 28.5)" />
+                  <ellipse cx="26.2" cy="19.5" rx="4.9" ry="6.8" transform="rotate(-8 26.2 19.5)" />
+                  <ellipse cx="37.8" cy="19.5" rx="4.9" ry="6.8" transform="rotate(8 37.8 19.5)" />
+                  <ellipse cx="47.5" cy="28.5" rx="4.6" ry="6.2" transform="rotate(22 47.5 28.5)" />
+                  <path d="M32 29.5 C23.2 29.5 18 36.2 18.8 43.2 C19.4 48.2 24.4 50.5 28.5 49.4 C30.8 48.8 33.2 48.8 35.5 49.4 C39.6 50.5 44.6 48.2 45.2 43.2 C46 36.2 40.8 29.5 32 29.5 Z" />
+                </g>
+                <path class="emblem-bolt" d="M36.5 27 L27.5 39.5 L33.2 39.5 L29 49.5 L40.5 36 L34.5 36 Z" fill="#ffffff" stroke="#0082d6" stroke-width="1.3" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="card-n2o-pill">Ctrl</span>
+          </span>
+          <span id="tank-1" class="qq-card-slot">
+            <span class="card-inner">
+              <svg class="card-emblem" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                  <radialGradient id="n2o-aura-1" cx="50%" cy="48%" r="54%">
+                    <stop offset="0%" stop-color="#88ffff" stop-opacity="0.95" />
+                    <stop offset="52%" stop-color="#14c4ff" stop-opacity="0.72" />
+                    <stop offset="100%" stop-color="#052a5c" stop-opacity="0.15" />
+                  </radialGradient>
+                  <linearGradient id="n2o-paw-1" x1="25%" y1="12%" x2="75%" y2="92%">
+                    <stop offset="0%" stop-color="#fff8b8" />
+                    <stop offset="42%" stop-color="#ffd53d" />
+                    <stop offset="100%" stop-color="#f58b10" />
+                  </linearGradient>
+                  <linearGradient id="n2o-bolt-1" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="55%" stop-color="#74f6ff" />
+                    <stop offset="100%" stop-color="#00b4ff" />
+                  </linearGradient>
+                </defs>
+                <rect class="emblem-bg" x="3" y="3" width="58" height="58" rx="10" fill="url(#n2o-aura-1)" />
+                <g class="emblem-arcs" fill="none" stroke="url(#n2o-bolt-1)" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 22 L17 16 L13 11 L21 7" stroke-width="2.2" />
+                  <path d="M55 21 L47 15 L52 10 L43 6" stroke-width="2.2" />
+                  <path d="M8 44 L15 39 L12 34" stroke-width="2" />
+                  <path d="M56 43 L48 38 L52 32" stroke-width="2" />
+                </g>
+                <g class="emblem-paw" fill="url(#n2o-paw-1)" stroke="#241506" stroke-width="2.1" stroke-linejoin="round">
+                  <ellipse cx="16.5" cy="28.5" rx="4.6" ry="6.2" transform="rotate(-22 16.5 28.5)" />
+                  <ellipse cx="26.2" cy="19.5" rx="4.9" ry="6.8" transform="rotate(-8 26.2 19.5)" />
+                  <ellipse cx="37.8" cy="19.5" rx="4.9" ry="6.8" transform="rotate(8 37.8 19.5)" />
+                  <ellipse cx="47.5" cy="28.5" rx="4.6" ry="6.2" transform="rotate(22 47.5 28.5)" />
+                  <path d="M32 29.5 C23.2 29.5 18 36.2 18.8 43.2 C19.4 48.2 24.4 50.5 28.5 49.4 C30.8 48.8 33.2 48.8 35.5 49.4 C39.6 50.5 44.6 48.2 45.2 43.2 C46 36.2 40.8 29.5 32 29.5 Z" />
+                </g>
+                <path class="emblem-bolt" d="M36.5 27 L27.5 39.5 L33.2 39.5 L29 49.5 L40.5 36 L34.5 36 Z" fill="#ffffff" stroke="#0082d6" stroke-width="1.3" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="card-n2o-pill">N<sub>2</sub>O</span>
+          </span>
+        </button>
+
+        <!-- Item Mode: 2 QQ-Speed Battle Item Slots (Ctrl Use / Alt Swap!) -->
+        <div id="hud-item-strip" class="qq-item-strip" hidden>
+          <button id="item-slot-0" class="qq-item-slot is-primary" type="button" title="按 Ctrl 使用道具">
+            <span class="item-icon" id="item-icon-0">🎁</span>
+            <span class="item-name" id="item-name-0">空位</span>
+            <span class="item-key-pill">Ctrl 用</span>
+          </button>
+          <button id="item-slot-1" class="qq-item-slot" type="button" title="按 Alt / E 切换主副道具">
+            <span class="item-icon" id="item-icon-1">·</span>
+            <span class="item-name" id="item-name-1">副槽</span>
+            <span class="item-key-pill">Alt 换</span>
+          </button>
+        </div>
+
+        <div class="qq-rank-row">
+          <span id="hud-rank-num" class="qq-rank-num">1</span>
+          <span id="hud-rank-ord" class="qq-rank-ord">ST</span>
+          <span id="hud-mode-tag" class="hud-mode-tag">竞速</span>
+        </div>
+
+        <div id="hud-board" class="qq-roster-box"></div>
+      </aside>
+
+      <!-- TOP-CENTER: Sleek Live Turn / Landmark / Jump / Item Alert Pill + Mid-Race Newcomer Strip -->
+      <header id="hud-tc" class="hud-tc">
+        <div id="hud-turn-hint" class="turn-hint-pill" hidden>▶ 前方急右弯 · Shift 漂移</div>
+        <div id="hud-feed" class="hud-feed" hidden>↑ 加速/双喷 · Shift 漂移 · Ctrl 释放 N2O 大喷</div>
+        <div id="hud-newcomer-strip" class="hud-newcomer-strip" hidden>
+          <span id="hud-newcomer-text" class="newcomer-text">🐱 新车手加入车房！</span>
+          <button id="btn-hud-newcomer-restart" class="newcomer-restart-btn" type="button" hidden>🔄 重开让新猫上车</button>
+          <button id="btn-hud-newcomer-dismiss" class="newcomer-dismiss-btn" type="button" title="关闭提示">✕</button>
+        </div>
+      </header>
+
+      <!-- TOP-RIGHT: Classic QQ-Speed Time / Best Record / Lap Counter + Mini Toolbar -->
+      <aside id="hud-tr" class="hud-tr">
+        <div class="tr-toolbar">
+          <button id="btn-invite" class="icon-btn accent-btn" type="button" hidden>📣 邀友</button>
+          <button id="btn-lobby" class="icon-btn" type="button" title="赛道大厅与 3D 车库">🏎️ 车库</button>
+          <button id="btn-cam" class="icon-btn" type="button" title="切换视角 (V)">📷</button>
+          <button id="btn-restart" class="icon-btn" type="button" title="重开本局">↻</button>
+          <button id="btn-bgm" class="icon-btn is-on" type="button" aria-pressed="true" title="车载人声电台 / BGM 开关">🎵</button>
+          <button id="btn-bgm-next" class="icon-btn" type="button" title="切换下一首歌曲 (M)">⏭</button>
+          <button id="btn-sound" class="icon-btn" type="button" aria-pressed="true" title="音效开关">🔊</button>
+          <button id="btn-help" class="icon-btn" type="button" title="QQ飞车端游键位指南">?</button>
+        </div>
+        <div class="qq-timer-block">
+          <div class="qq-tline">
+            <span class="qq-tlbl">时间</span>
+            <span id="hud-timer" class="qq-tval">00'00"00</span>
+          </div>
+          <div class="qq-tline is-sub">
+            <span class="qq-tlbl">最佳纪录</span>
+            <span id="hud-best" class="qq-tval-sm">--'--"--</span>
+          </div>
+          <div class="qq-lap-line">
+            <span id="hud-lap" class="qq-lap-big">1/3</span>
+            <span class="qq-lap-unit">圈数</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MID-RIGHT: Translucent Floating Minimap -->
+      <aside id="hud-mr" class="hud-mr">
+        <div class="qq-minimap-box">
+          <canvas id="gp-minimap" class="minimap-canvas" width="136" height="136"></canvas>
+          <span id="minimap-caption" class="minimap-caption">老街喵工地</span>
+        </div>
+      </aside>
+
+      <!-- CENTER BANNERS (Traffic Lights / Countdown / Trick Popups / Missile Lock Alert) -->
+      <div id="hud-center" class="hud-center" aria-live="polite">
+        <div id="traffic-lights" class="traffic-lights" hidden>
+          <span id="tl-0" class="tl-lamp"></span>
+          <span id="tl-1" class="tl-lamp"></span>
+          <span id="tl-2" class="tl-lamp"></span>
+          <span class="tl-tip">亮绿按 <kbd>↑</kbd> 超级起步</span>
+        </div>
+        <div id="countdown-el" class="countdown-el" hidden>3</div>
+        <div id="trick-banner" class="trick-banner" hidden>⚡ CWW 超级喷!!</div>
+        <div id="missile-warn" class="missile-warn" hidden>🚨 喵导弹锁定警告!</div>
+      </div>
+
+      <!-- BOTTOM-CENTER: Brushed-Chrome Slanted N2O Bar + Authentic QQ Speed PC Default Controls -->
+      <section id="hud-bc" class="hud-bc">
+        <div id="combo-pill" class="combo-pill" hidden>🔥 2x 连喷节奏!</div>
+        <div class="qq-n2o-bar-wrap">
+          <span class="qq-n2o-tag"><span>N<sub>2</sub>O</span></span>
+          <div class="qq-n2o-track">
+            <div id="n2o-fill" class="qq-n2o-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="key-hints">
+          <span id="kh-left" class="kh"><kbd>←</kbd></span>
+          <span id="kh-right" class="kh"><kbd>→</kbd></span>
+          <span id="kh-up" class="kh is-boost"><kbd>↑</kbd> 加速/双喷</span>
+          <span id="kh-down" class="kh"><kbd>↓</kbd> 刹车</span>
+          <span id="kh-drift" class="kh is-drift"><kbd>Shift</kbd> 漂移</span>
+          <span id="kh-n2o" class="kh is-n2o"><kbd>Ctrl</kbd> <span id="kh-n2o-lbl">大喷</span></span>
+          <span id="kh-reset" class="kh"><kbd>R</kbd> 复位</span>
+          <span id="kh-cam" class="kh"><kbd>V</kbd> 视角</span>
+        </div>
+      </section>
+
+      <!-- BOTTOM-RIGHT: Cat-Eared Black-Chrome Speedometer + Metallic Gear Shield Badge -->
+      <section id="hud-br" class="hud-br">
+        <button id="btn-mini-boost" class="mini-boost-pill" type="button" hidden>
+          🔥 按 <kbd>↑</kbd> 触发双喷!
+        </button>
+        <canvas id="gp-speedo" class="speedo-canvas" width="186" height="196"></canvas>
+      </section>
+
+      <!-- 3-TAB LOBBY + LIVE 3D GARAGE SHOWROOM + CLOUD LEADERBOARD -->
+      <div id="lobby-overlay" class="overlay-backdrop">
+        <!-- Floating 3D Showroom Drag Hint (only shown on 3D Garage tab!) -->
+        <div id="garage-stage-hint" class="garage-stage-hint" hidden>
+          <span class="gsh-pill">🖱️ 左侧拖动 360° 旋转观赏 3D 战车与座舱车手</span>
+          <div class="gsh-btns">
+            <button id="btn-gcam-front" class="gsh-btn" type="button">前 3/4</button>
+            <button id="btn-gcam-rear" class="gsh-btn" type="button">尾喷 3/4</button>
+            <button id="btn-gcam-spin" class="gsh-btn is-on" type="button">自动旋转</button>
+          </div>
+        </div>
+
+        <div id="lobby-card" class="qq-launch-card" role="dialog" aria-modal="true" aria-labelledby="lobby-title">
+          <!-- Top Header + 3 Navigation Tabs -->
+          <div class="launch-head">
+            <div class="launch-title-group">
+              <span class="launch-emblem">🏎️</span>
+              <div>
+                <h1 id="lobby-title">猫猫飞车 3D · 经典五大喵化赛道</h1>
+                <p id="lobby-room-sub">👤 单机 1+3 AI 畅玩 · 或点「🌐 联机匹配」2–4 猫同飙（独立匹配池）</p>
+              </div>
+            </div>
+            <div class="lobby-tabs" role="tablist">
+              <button id="tab-race" class="lobby-tab is-active" type="button" data-tab="race">🏁 赛道大厅</button>
+              <button id="tab-online" class="lobby-tab" type="button" data-tab="online">🌐 联机匹配<span id="online-tab-badge" class="tab-live-badge" hidden></span></button>
+              <button id="tab-garage" class="lobby-tab" type="button" data-tab="garage">🏎️ 3D 车库</button>
+              <button id="tab-cloud" class="lobby-tab" type="button" data-tab="cloud">🏆 云端榜</button>
+            </div>
+          </div>
+
+          <!-- TAB 1: RACE HALL (Mode + 5 Classic Maps + Quick Settings) -->
+          <div id="pane-race" class="tab-pane">
+            <!-- Game Mode & 5-Map Classic Selector -->
+            <div class="race-top-bar">
+              <div class="mode-switch" id="mode-seg">
+                <button class="mode-btn is-active" type="button" data-mode="speed">⚡ 竞速赛 · N2O / CWW四喷</button>
+                <button class="mode-btn" type="button" data-mode="item">🎁 道具赛 · 香蕉/导弹/闪电/护盾/加速带</button>
+              </div>
+              <span id="lobby-rec-badge" class="rec-badge">最佳 --'--"--</span>
+            </div>
+
+            <div class="col-cap">🗺️ 选择经典赛道（点击即刻切换实时 3D 赛道预览）</div>
+            <div id="map-grid" class="map-grid"></div>
+
+            <div class="launch-grid">
+              <!-- Left: Current 3D Car + Driver Quick Summary & Enter 3D Garage Button -->
+              <div class="launch-col">
+                <div class="col-cap">🏎️ 当前出战配置</div>
+                <div class="loadout-summary-box">
+                  <div class="loadout-row">
+                    <span id="sum-driver-ava" class="sum-ava"></span>
+                    <div class="loadout-info">
+                      <div class="loadout-title"><span id="sum-kart-name">纸箱新手号</span> · <span id="sum-driver-name">小黑猫</span></div>
+                      <div id="sum-kart-meta" class="loadout-sub">B级 初始赠送 · 3D黑丝绒猫车手</div>
+                    </div>
+                    <button id="btn-open-garage" class="btn-garage-jump" type="button">🏎️ 进 3D 车库</button>
+                  </div>
+                  <div id="race-kart-stats" class="kart-stat-panel is-compact"></div>
+                </div>
+              </div>
+
+              <!-- Right: Race Settings & QQ Speed PC Controls -->
+              <div class="launch-col">
+                <div class="col-cap">⚙️ 比赛设置与端游键位</div>
+                <div class="setting-row">
+                  <span class="setting-lbl">比赛圈数</span>
+                  <div class="seg-group" id="lap-seg">
+                    <button class="seg-btn" type="button" data-laps="1">1 圈</button>
+                    <button class="seg-btn" type="button" data-laps="2">2 圈</button>
+                    <button class="seg-btn is-active" type="button" data-laps="3">3 圈</button>
+                  </div>
+                  <span class="setting-lbl">AI</span>
+                  <div class="seg-group" id="ai-seg">
+                    <button class="seg-btn is-active" type="button" data-ai="chill">休闲</button>
+                    <button class="seg-btn" type="button" data-ai="pro">车神</button>
+                    <button class="seg-btn" type="button" data-ai="demon">魔鬼</button>
+                  </div>
+                </div>
+                <div class="assist-row">
+                  <button id="opt-auto-gas" class="assist-chip" type="button" aria-pressed="false">🎮 端游手动油门</button>
+                  <button id="opt-typing-n2o" class="assist-chip is-on" type="button" aria-pressed="true">⌨️ 打字助燃</button>
+                  <button id="btn-lobby-invite" class="assist-chip is-invite" type="button" hidden>📣 邀友</button>
+                </div>
+                <div class="quick-tips-box">
+                  <div><b>QQ飞车端游默认键位</b>：<b>↑</b> 加速/松按双喷 · <b>↓</b> 刹车 · <b>←/→</b> 转向 · <b>Shift</b> 漂移</div>
+                  <div><b>Ctrl</b> 释放氮气/道具（<b>Ctrl+↑+↑</b> 触发 <b>⚡ CWW 四喷</b>）· <b>Alt</b> 换道具 · <b>M</b> 切歌 · <b>R</b> 复位 · <b>V</b> 视角</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- QQ-Speed Car Radio Bar: 5 Official Vocal Tracks (On-Demand Cached) + Local MP3 Playlist -->
+            <div class="car-radio-bar" id="car-radio-bar">
+              <span class="radio-badge">📻 车载电台</span>
+              <div class="radio-ctrl-group">
+                <button id="btn-radio-prev" class="radio-btn" type="button" title="上一首">⏮</button>
+                <button id="btn-radio-play" class="radio-btn is-main" type="button" title="播放 / 暂停">▶</button>
+                <button id="btn-radio-next" class="radio-btn" type="button" title="下一首 (M)">⏭</button>
+              </div>
+              <select id="radio-track-select" class="radio-select" aria-label="选择车载歌单曲目"></select>
+              <span id="radio-status-tag" class="radio-status-tag">5 首原声</span>
+              <label class="radio-vol-wrap" title="歌声 BGM 音量">
+                <span>🔉</span>
+                <input id="radio-vol" type="range" min="0" max="100" value="56" />
+              </label>
+              <button id="btn-radio-import" class="radio-import-btn" type="button" title="导入电脑本地 MP3 / FLAC / M4A 歌曲">📂 导入歌单</button>
+              <input id="radio-file-input" type="file" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg" multiple hidden />
+            </div>
+          </div>
+
+          <!-- TAB 2: QQ-SPEED 4-SLOT ONLINE MATCHMAKING & ROOM CODE LOBBY -->
+          <div id="pane-online" class="tab-pane online-pane" hidden>
+            <!-- Top Config + Live Status + Copyable Room Code Bar -->
+            <div class="online-top-bar">
+              <div class="online-cfg-group">
+                <select id="online-mode-sel" class="online-sel" aria-label="联机模式">
+                  <option value="speed">⚡ 竞速赛</option>
+                  <option value="item">🎁 道具赛</option>
+                </select>
+                <select id="online-map-sel" class="online-sel is-map" aria-label="联机赛道"></select>
+                <select id="online-laps-sel" class="online-sel" aria-label="比赛圈数">
+                  <option value="1">1 圈</option>
+                  <option value="2">2 圈</option>
+                  <option value="3" selected>3 圈</option>
+                  <option value="5">5 圈</option>
+                </select>
+                <label id="online-ai-fallback-wrap" class="online-ai-toggle" title="匹配时：满 8 秒无真猫自动由 AI 车神兜底；车房内：房主可切换空位是否由 AI 补齐">
+                  <input id="chk-online-ai-fallback" type="checkbox" checked />
+                  <span id="online-ai-chk-label">8s AI兜底</span>
+                </label>
+                <select id="online-ai-diff-sel" class="online-sel is-ai" aria-label="AI 车神难度" title="选择 AI 车神难度">
+                  <option value="chill">🤖 轻松AI</option>
+                  <option value="normal">🤖 标准AI</option>
+                  <option value="pro">🤖 车神AI</option>
+                </select>
+              </div>
+              <div class="online-meta-group">
+                <span id="online-status-pill" class="online-status-pill">🟢 待机 · 随时匹配</span>
+                <button id="btn-online-code-copy" class="online-code-pill" type="button" hidden title="点击复制房码发给猫友直进">
+                  <span class="ocp-lbl">房码</span>
+                  <strong id="online-room-code-val">KCR-0000</strong>
+                  <span id="online-code-copy-ico">📋</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Classic QQ-Speed 4-Slot Starting Grid (1P - 4P) -->
+            <div id="online-grid-4" class="online-grid-4"></div>
+
+            <!-- Live Match / Countdown / Error Notice Strip -->
+            <div id="online-notice-bar" class="online-notice-bar">
+              <span id="online-notice-text">🏎️ 独立猫猫飞车匹配池 · 不传猫上桌面 · 8 秒无真猫自动 AI 兜底，真人随时补位！</span>
+              <div id="online-match-progress-wrap" class="online-progress-wrap" hidden>
+                <div id="online-match-progress-fill" class="online-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Context-Aware Bottom Action Bar (Idle / Matching / Host / Guest) -->
+            <div class="online-actions">
+              <!-- State A: Idle (not matching & not in room) -->
+              <div id="online-act-idle" class="online-act-row">
+                <button id="btn-online-match" class="qq-btn-online-primary" type="button">
+                  <span class="oap-main">🎲 一键匹配飙车</span>
+                  <span id="online-match-btn-sub" class="oap-sub">2–4 猫同飙 · 8s AI 兜底</span>
+                </button>
+                <button id="btn-online-create" class="qq-btn-online-sec" type="button">🔑 创建车房</button>
+                <div class="online-code-join-box">
+                  <input id="online-code-input" class="online-code-input" type="text" maxlength="10" placeholder="房码 KCR-XXXX" autocomplete="off" spellcheck="false" />
+                  <button id="btn-online-join" class="qq-btn-online-join" type="button">🚪 加入</button>
+                </div>
+              </div>
+
+              <!-- State B: Matching (8s countdown) -->
+              <div id="online-act-matching" class="online-act-row" hidden>
+                <div class="online-matching-pill">
+                  <span class="matching-spinner" aria-hidden="true"></span>
+                  <span id="online-matching-label">🔍 正在寻找飙车喵友… 8s 后自动拉 AI 车神开跑</span>
+                </div>
+                <button id="btn-online-cancel" class="qq-btn-online-danger" type="button">✕ 取消匹配</button>
+              </div>
+
+              <!-- State C: In-Room Host -->
+              <div id="online-act-host" class="online-act-row" hidden>
+                <button id="btn-online-host-start" class="qq-btn-start is-online-go" type="button">
+                  <span class="start-main">🏁 立即发车</span>
+                  <span id="online-host-start-sub" class="start-sub">当前阵容 + AI 补齐 4 车</span>
+                </button>
+                <button id="btn-online-hold-auto" class="qq-btn-online-sec" type="button" hidden>⏸ 先留车房</button>
+                <button id="btn-online-recruit" class="qq-btn-online-toggle" type="button" aria-pressed="false">📣 公开招猫：关</button>
+                <button id="btn-online-host-leave" class="qq-btn-online-danger" type="button">🚪 退出车房</button>
+              </div>
+
+              <!-- State D: In-Room Guest -->
+              <div id="online-act-guest" class="online-act-row" hidden>
+                <button id="btn-online-guest-ready" class="qq-btn-online-ready" type="button">✅ 准备发车</button>
+                <button id="btn-online-guest-leave" class="qq-btn-online-danger" type="button">🚪 退出车房</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: LIVE 3D GARAGE & UNIVERSAL CUSTOM DRIVER COCKPIT -->
+          <div id="pane-garage" class="tab-pane" hidden>
+            <div class="garage-scroll">
+              <div class="col-cap">🏎️ 三阶专属战车库（左侧实时 3D 观赏 · 比赛排名解锁）</div>
+              <div id="kart-grid" class="kart-grid"></div>
+              <div id="kart-unlock-bar" class="kart-unlock-bar" hidden></div>
+              <div id="kart-stat-panel" class="kart-stat-panel"></div>
+
+              <div class="custom-paint-row">
+                <label class="color-chip">主车漆 <input id="paint-body" type="color" value="#f5a008" /></label>
+                <label class="color-chip">副饰条 <input id="paint-trim" type="color" value="#175ce0" /></label>
+                <button id="btn-paint-reset" class="mini-reset-btn" type="button">恢复原厂漆</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: CLOUD LEADERBOARD & PERSONAL BEST STATISTICS -->
+          <div id="pane-cloud" class="tab-pane" hidden>
+            <div class="cloud-profile-bar">
+              <div class="cloud-nick-wrap">
+                <span class="setting-lbl">我的车手昵称</span>
+                <input id="cloud-nick-input" class="cloud-nick-input" type="text" maxlength="20" placeholder="输入车手名（自动同步云端）" />
+              </div>
+              <div id="cloud-my-stats" class="cloud-my-stats">☁️ 加载个人最佳战绩中…</div>
+            </div>
+            <div class="cloud-filter-bar">
+              <select id="cloud-map-sel" class="cloud-sel"></select>
+              <select id="cloud-mode-sel" class="cloud-sel">
+                <option value="speed">⚡ 竞速赛</option>
+                <option value="item">🎁 道具赛</option>
+              </select>
+              <select id="cloud-laps-sel" class="cloud-sel">
+                <option value="3">3 圈标准</option>
+                <option value="2">2 圈</option>
+                <option value="1">1 圈冲刺</option>
+              </select>
+              <button id="btn-cloud-refresh" class="mini-reset-btn" type="button">↻ 刷新云端榜</button>
+            </div>
+            <div id="cloud-status-line" class="cloud-status-line">☁️ 云端圈速榜 · kurocat.org</div>
+            <div id="cloud-lb-list" class="cloud-lb-list"></div>
+          </div>
+
+          <!-- Shared Bottom Launch CTA (Race / Garage / Cloud tabs) -->
+          <div id="launch-foot" class="launch-foot launch-foot-dual">
+            <button id="btn-start-race" class="qq-btn-start" type="button">
+              <span id="start-btn-main" class="start-main">🚀 单人发车</span>
+              <span id="start-btn-sub" class="start-sub">老街喵工地 · 1+3 AI 竞速赛</span>
+            </button>
+            <button id="btn-quick-match" class="qq-btn-match-side" type="button">
+              <span class="start-main">🌐 匹配飙车</span>
+              <span id="quick-match-sub" class="start-sub">2–4 猫联机 · 8s AI兜底</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Podium Finish Modal (with Automatic Cloud Lap Record Upload!) -->
+      <div id="podium-overlay" class="overlay-backdrop" hidden>
+        <div class="podium-card" role="dialog" aria-modal="true">
+          <div class="podium-head">
+            <span id="podium-trophy" class="podium-trophy">🏆</span>
+            <div class="podium-head-info">
+              <h2 id="podium-title">第 1 名 · 赛道车神！</h2>
+              <p id="podium-sub">老街喵工地 · 3 圈竞速赛</p>
+            </div>
+            <span id="podium-grade" class="podium-grade">S+</span>
+          </div>
+          <div id="podium-unlock-banner" class="podium-unlock-banner" hidden></div>
+          <div id="podium-cloud-banner" class="podium-cloud-banner">☁️ 正在上传最佳圈速至云端排行榜…</div>
+          <div id="podium-list" class="podium-list"></div>
+          <div id="podium-stats" class="podium-stats"></div>
+          <div class="podium-actions">
+            <button id="btn-podium-lobby" class="btn-secondary" type="button">🏎️ 返回车库</button>
+            <button id="btn-podium-cloud" class="btn-secondary" type="button">🏆 云端榜</button>
+            <button id="btn-podium-again" class="qq-btn-start is-compact" type="button">🏁 再飚一局</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Help Modal (QQ Speed PC Controls & Item Guide) -->
+      <div id="help-overlay" class="overlay-backdrop" hidden>
+        <div class="help-card" role="dialog" aria-modal="true">
+          <div class="help-head">
+            <h2>🏎️ 猫猫飞车 3D · QQ飞车端游键位与道具指南</h2>
+            <button id="btn-help-close" class="icon-btn" type="button">✕</button>
+          </div>
+          <div class="help-body">
+            <ul class="help-list">
+              <li><b>↑ / ↓ / ← / →（兼容 W/S/A/D）</b>：纯正 QQ 飞车端游驾驶键位！按住 <b>↑</b> 踩油门加速，漂移出弯或跳台落地瞬间<b>松开再按 ↑</b> 触发 <b>🔥 小喷 / 双喷</b>；亮绿灯瞬间按 <b>↑</b> 触发超级起步！</li>
+              <li><b>Shift（左/右 Shift）+ ←/→</b>：贴弯漂移，地面拉出真实双黑胎印、轮胎啸叫与三阶火花，并飞速集满底部 N2O 槽！</li>
+              <li><b>Ctrl（左/右 Ctrl）</b>：QQ飞车端游原汁原味大喷/道具键！<b>竞速赛</b>释放蓝火 N2O（与小喷叠加即触发 <b>⚡ 460 km/h CWW / WCW 金虹四喷</b>）；<b>道具赛</b>发射主槽道具！</li>
+              <li><b>Alt / E</b>：道具赛中切换主/副道具槽（支持 🍌香蕉皮、🚀追踪喵导弹、⚡闪电云、🛡️能量护盾、🧲磁铁吸星、🔥超级氮气，所有赛道均配备发光 <b>加速带</b>！）。</li>
+              <li><b>R</b>：赛道一键复位 · <b>V</b>：切换视角（追尾 / 极速低视 / 车手前侧特写）· <b>3D 车库</b>支持上传任意猫/人物图片坐进驾驶舱！</li>
+            </ul>
+          </div>
+          <div class="help-foot">
+            <button id="btn-help-ok" class="qq-btn-start is-compact" type="button">懂了，发车！</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Floating Radio Toast (renders above both Race HUD and Lobby Overlay) -->
+      <div id="hud-radio-toast" class="radio-toast-pill" hidden>♪ 正在播放：Neon Insomnia Drift</div>
+    </main>
+
+    <script src="./engine.js"></script>
+    <script src="./audio.js"></script>
+    <script src="./three-bundle.js"></script>
+    <script src="./textures-hd.js"></script>
+    <script src="./textures-maps.js"></script>
+    <script src="./meshes-pack.js"></script>
+    <script src="./glb-assets.js"></script>
+    <script src="./world-architect.js"></script>
+    <script src="./renderer-3d.js"></script>
+    <script src="./skill.js"></script>
+  </body>
+</html>
