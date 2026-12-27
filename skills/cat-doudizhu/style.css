@@ -2118,6 +2118,22 @@ body {
   color: #C2324B;
 }
 
+.ddz-settle-coins.is-neutral {
+  background: linear-gradient(180deg, #FAF7F2 0%, #EFE8DC 100%);
+  border-color: #D2C3AE;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 2.5px 0 rgba(148, 128, 104, 0.24);
+  color: #6E5945;
+  font-size: 12.2px;
+}
+
+.ddz-settle-coins.is-warn {
+  background: linear-gradient(180deg, #FFFBF0 0%, #FFECC4 100%);
+  border-color: #E7B354;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 2.5px 0 rgba(204, 138, 36, 0.28);
+  color: #8E4A0B;
+  font-size: 12.2px;
+}
+
 .ddz-settle-relief {
   display: flex;
   align-items: center;
@@ -2334,6 +2350,19 @@ body {
   font-weight: 800;
   color: var(--ink-muted);
   margin-top: 2px;
+}
+
+.ddz-lb-rule-hint {
+  flex: none;
+  padding: 5px 11px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #FFFDF4 0%, #FFF2D2 100%);
+  border: 1.5px dashed #E5B968;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8A5318;
+  text-align: center;
+  line-height: 1.35;
 }
 
 .ddz-lb-head-actions {

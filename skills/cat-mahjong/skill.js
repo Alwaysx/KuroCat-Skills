@@ -490,6 +490,7 @@
   var S = {
     mode: 'classic', // 'sichuan' | 'xueliu' | 'hongzhong' | 'guangdong' | 'riichi' | 'classic'
     roundNo: 1,
+    roomRoundSeq: 0,
     dealerSeat: 0,
     phase: 'idle', // 'idle' | 'dingque' | 'play' | 'claim' | 'bugang_claim' | 'end'
     turnSeat: 0,
@@ -695,16 +696,29 @@
     return null;
   }
 
+  function extractCoinReason(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    var raw = obj.coin_reason || (obj.data && obj.data.coin_reason) || '';
+    return typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  }
+
+  function extractErrorText(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    var raw = obj.error || (obj.data && obj.data.error) || obj.message || '';
+    return typeof raw === 'string' ? raw.trim() : '';
+  }
+
   function estimateOfflineCoinDelta(won, isOnline, rawDelta, bestFan, didZimo) {
+    if (!isOnline) return 0;
     if (!won && rawDelta === 0) return 0;
     if (won || rawDelta > 0) {
-      var baseWin = isOnline ? 350 : 200;
+      var baseWin = 350;
       var fanBonus = Math.min(400, Math.max(0, bestFan || 0) * 40);
       var ptBonus = Math.min(450, Math.round(Math.max(0, rawDelta || 0) / 20));
       var zimoBonus = didZimo ? 60 : 0;
       return Math.max(100, Math.min(1200, baseWin + fanBonus + ptBonus + zimoBonus));
     }
-    var baseLoss = isOnline ? 200 : 120;
+    var baseLoss = 200;
     var lossExtra = Math.round(Math.abs(rawDelta || 0) / 25);
     return -Math.max(100, Math.min(600, baseLoss + lossExtra));
   }
@@ -1552,6 +1566,7 @@
     var pub = {
       k: 'pub',
       r: S.roundNo,
+      rsq: S.roomRoundSeq,
       seq: S.stateSeq,
       m: S.mode,
       ph: phaseCode,
@@ -1618,6 +1633,7 @@
     sendWire({
       k: 'win',
       r: S.roundNo,
+      rsq: S.roomRoundSeq,
       s: winSeat,
       wt: R.idToCode(winInfo.winTile),
       fr: winInfo.fromSeat,
@@ -1644,6 +1660,7 @@
     sendWire({
       k: 'draw',
       r: S.roundNo,
+      rsq: S.roomRoundSeq,
       dt: S.seats.map(function (x) { return x.roundDelta; }),
       sc: S.seats.map(function (x) { return x.score; }),
       ts: tsList
@@ -1780,11 +1797,25 @@
 
     // Guest receives public table sync
     if (k === 'pub' && !S.isHost) {
-      if (typeof payload.seq === 'number' && payload.r === S.roundNo && payload.seq < S.stateSeq) {
+      if (
+        typeof payload.seq === 'number' &&
+        payload.r === S.roundNo &&
+        (typeof payload.rsq !== 'number' || payload.rsq === S.roomRoundSeq) &&
+        payload.seq < S.stateSeq
+      ) {
         return;
       }
-      var isNewRound = payload.r !== S.roundNo;
+      var incomingRsq = typeof payload.rsq === 'number' && payload.rsq > 0 ? Math.floor(payload.rsq) : 0;
+      var isNewRound =
+        (incomingRsq > 0 && incomingRsq !== S.roomRoundSeq) ||
+        payload.r !== S.roundNo ||
+        R.normalizeMode(payload.m) !== S.mode;
       S.roundNo = payload.r;
+      if (incomingRsq > 0) {
+        S.roomRoundSeq = incomingRsq;
+      } else if (isNewRound) {
+        S.roomRoundSeq = payload.r || 1;
+      }
       S.stateSeq = payload.seq || 0;
       S.mode = R.normalizeMode(payload.m);
       S.dealerSeat = payload.dl || 0;
@@ -1891,6 +1922,9 @@
         : (S.mode === 'riichi' ? '荣和!' : (S.mode === 'xueliu' ? '胡×' + info.huIndex + '!' : '胡!'));
       showActionFlash(flashMain, S.seats[ws].name + ' · ' + info.fanRes.totalFan + '番');
       if (payload.end) {
+        if (typeof payload.rsq === 'number' && payload.rsq > 0) {
+          S.roomRoundSeq = Math.floor(payload.rsq);
+        }
         S.phase = 'end';
         recordLocalResult();
         openSettlementModal();
@@ -1900,6 +1934,9 @@
     }
 
     if (k === 'draw' && !S.isHost) {
+      if (typeof payload.rsq === 'number' && payload.rsq > 0) {
+        S.roomRoundSeq = Math.floor(payload.rsq);
+      }
       S.phase = 'end';
       for (var d = 0; d < 4; d++) {
         S.seats[d].roundDelta = payload.dt[d];
@@ -1981,6 +2018,7 @@
     if (nextMode) S.mode = R.normalizeMode(nextMode);
     var modeChanged = prevMode !== S.mode;
     S.roundNo = (keepScores && !modeChanged) ? S.roundNo + 1 : 1;
+    S.roomRoundSeq = (Number(S.roomRoundSeq) || 0) + 1;
     if (!keepScores || modeChanged) {
       S.dealerSeat = 0;
       S.riichiSticks = 0;
@@ -3005,6 +3043,20 @@
     return humanCount >= 2;
   }
 
+  function buildOnlineRoundId() {
+    var rid =
+      (S.room && typeof S.room.roomId === 'string' && S.room.roomId.trim()) ||
+      (S.room && typeof S.room.roomCode === 'string' && S.room.roomCode.trim()) ||
+      (typeof S.roomCode === 'string' && S.roomCode.trim()) ||
+      '';
+    if (!rid) return '';
+    var cleanRid = rid.replace(/[^A-Za-z0-9_.:-]/g, '_');
+    var seq = (typeof S.roomRoundSeq === 'number' && S.roomRoundSeq > 0)
+      ? Math.floor(S.roomRoundSeq)
+      : Math.max(1, Math.floor(Number(S.roundNo) || 1));
+    return cleanRid + ':r' + seq;
+  }
+
   function getMyBestFanThisRound() {
     var best = 0;
     if (S.mySeat < 0) return 0;
@@ -3067,32 +3119,46 @@
     var myNick = (mySt.name && String(mySt.name).trim()) || (S.selfMeta && S.selfMeta.name) || '小黑猫';
     var myBreed = (mySt.breed && String(mySt.breed).trim()) || (S.selfMeta && S.selfMeta.breed) || 'black';
 
-    submitRoundLeaderboard({
+    var submitPayload = {
       mode: S.mode,
       player_id: getPlayerId(),
       player_name: myNick,
       breed: myBreed,
       won: Boolean(iWon),
       is_online: Boolean(realOnline),
+      team: 'solo',
       delta_score: clampedDelta,
       highlight: { best_fan: bestFan, zimo: didZimo }
-    });
+    };
+    if (realOnline) {
+      var rid = buildOnlineRoundId();
+      if (rid) submitPayload.round_id = rid;
+    }
+
+    submitRoundLeaderboard(submitPayload);
   }
 
   function submitRoundLeaderboard(payload) {
     var prevCoins = typeof S.catCoins === 'number' && isFinite(S.catCoins)
       ? Math.max(0, Math.round(S.catCoins))
       : CAT_COINS_INITIAL;
+    var isOnline = Boolean(payload && payload.is_online);
     var hl = (payload && payload.highlight) || {};
     var offlineEst = estimateOfflineCoinDelta(
       Boolean(payload && payload.won),
-      Boolean(payload && payload.is_online),
+      isOnline,
       Number(payload && payload.delta_score) || 0,
       Number(hl.best_fan) || 0,
       Boolean(hl.zimo)
     );
 
     function applyOfflineCoins() {
+      if (!isOnline) {
+        S.catCoins = prevCoins;
+        saveStorage();
+        updateCoinsUi();
+        return { coinDelta: 0, coinsAfter: prevCoins };
+      }
       var nextCoins = Math.max(0, prevCoins + offlineEst);
       var appliedDelta = nextCoins - prevCoins;
       S.catCoins = nextCoins;
@@ -3108,6 +3174,9 @@
         loading: false,
         ok: false,
         offline: true,
+        isOnline: isOnline,
+        coinReason: isOnline ? '' : 'AI_PRACTICE',
+        errorText: '',
         coinDelta: offRes.coinDelta,
         coinsAfter: offRes.coinsAfter
       };
@@ -3115,7 +3184,16 @@
       return Promise.resolve({ ok: false, offline: true, coins: offRes.coinsAfter, delta_coins: offRes.coinDelta });
     }
 
-    S.lbLastSubmit = { loading: true, ok: false, offline: false, coinDelta: 0, coinsAfter: prevCoins };
+    S.lbLastSubmit = {
+      loading: true,
+      ok: false,
+      offline: false,
+      isOnline: isOnline,
+      coinReason: isOnline ? '' : 'AI_PRACTICE',
+      errorText: '',
+      coinDelta: 0,
+      coinsAfter: prevCoins
+    };
     renderSettleLeaderboardBanner();
 
     var req;
@@ -3128,9 +3206,31 @@
     }
 
     return req.then(function (res) {
-      if (res && res.ok) {
+      if (!res || res.offline === true) {
+        var offFallback = applyOfflineCoins();
+        S.lbLastSubmit = {
+          loading: false,
+          ok: false,
+          offline: true,
+          isOnline: isOnline,
+          coinReason: isOnline ? '' : 'AI_PRACTICE',
+          errorText: '',
+          coinDelta: offFallback.coinDelta,
+          coinsAfter: offFallback.coinsAfter
+        };
+      } else if (res.ok === true) {
+        var coinReason = extractCoinReason(res);
+        if (!isOnline && !coinReason) {
+          coinReason = 'AI_PRACTICE';
+        }
         var srvCoins = extractCoinsNumber(res);
         var srvDelta = extractDeltaCoinsNumber(res);
+        var isZeroReason =
+          coinReason === 'AI_PRACTICE' ||
+          coinReason === 'COOLDOWN' ||
+          coinReason === 'ROOM_COOLDOWN' ||
+          coinReason === 'DAILY_CAP' ||
+          coinReason === 'SAME_IP_CAP';
         var effDelta;
         if (srvCoins !== null) {
           S.catCoins = srvCoins;
@@ -3138,6 +3238,9 @@
         } else if (srvDelta !== null) {
           S.catCoins = Math.max(0, prevCoins + srvDelta);
           effDelta = S.catCoins - prevCoins;
+        } else if (isZeroReason) {
+          S.catCoins = prevCoins;
+          effDelta = 0;
         } else {
           S.catCoins = Math.max(0, prevCoins + offlineEst);
           effDelta = S.catCoins - prevCoins;
@@ -3148,6 +3251,9 @@
           loading: false,
           ok: true,
           offline: false,
+          isOnline: isOnline,
+          coinReason: coinReason,
+          errorText: '',
           global_rank: res.global_rank,
           total_players: res.total_players,
           rank_score: res.rank_score,
@@ -3157,13 +3263,20 @@
           me: res.me || null
         };
       } else {
-        var offFallback = applyOfflineCoins();
+        var errCoins = extractCoinsNumber(res);
+        S.catCoins = errCoins !== null ? errCoins : prevCoins;
+        saveStorage();
+        updateCoinsUi();
         S.lbLastSubmit = {
           loading: false,
           ok: false,
-          offline: true,
-          coinDelta: offFallback.coinDelta,
-          coinsAfter: offFallback.coinsAfter
+          offline: false,
+          rejected: true,
+          isOnline: isOnline,
+          coinReason: 'ERROR',
+          errorText: extractErrorText(res) || '本局未计入猫猫币',
+          coinDelta: 0,
+          coinsAfter: S.catCoins
         };
       }
       renderSettleLeaderboardBanner();
@@ -3191,13 +3304,30 @@
       reliefBtn.textContent = S.reliefClaiming ? '🎁 领取中…' : '🎁 领取 1,000 救济金';
     }
 
+    var balStr = formatCoins(S.catCoins);
+    var reason = S.lbLastSubmit.coinReason || '';
     if (S.lbLastSubmit.loading) {
       banner.classList.remove('is-online');
       if (coinsLineEl) {
-        coinsLineEl.className = 'settle-coins-line is-even';
-        coinsLineEl.textContent = '🪙 正在结算本局猫猫币…';
+        if (!S.lbLastSubmit.isOnline) {
+          coinsLineEl.className = 'settle-coins-line is-ai';
+          coinsLineEl.textContent = '🤖 AI 练牌局 · 不计猫猫币（联机对战赢取 🪙）';
+        } else {
+          coinsLineEl.className = 'settle-coins-line is-even';
+          coinsLineEl.textContent = '🪙 正在结算本局猫猫币…';
+        }
       }
-      textEl.textContent = '🏆 正在同步全服猫猫币排行…';
+      textEl.textContent = !S.lbLastSubmit.isOnline ? '🏆 正在同步练习战绩与全服余额…' : '🏆 正在同步全服猫猫币排行…';
+      return;
+    }
+
+    if (S.lbLastSubmit.rejected || reason === 'ERROR') {
+      banner.classList.remove('is-online');
+      if (coinsLineEl) {
+        coinsLineEl.className = 'settle-coins-line is-warn';
+        coinsLineEl.textContent = S.lbLastSubmit.errorText || '本局未计入猫猫币';
+      }
+      textEl.textContent = '🪙 当前余额 ' + balStr + ' 猫猫币';
       return;
     }
 
@@ -3205,21 +3335,39 @@
       ? S.lbLastSubmit.coinDelta
       : 0;
     if (coinsLineEl) {
-      coinsLineEl.className = 'settle-coins-line ' + (delta > 0 ? 'is-gain' : delta < 0 ? 'is-loss' : 'is-even');
-      coinsLineEl.textContent = '🪙 ' + formatSignedCoins(delta) + ' 猫猫币 · 余额 ' + formatCoins(S.catCoins);
+      if (reason === 'AI_PRACTICE' || !S.lbLastSubmit.isOnline) {
+        coinsLineEl.className = 'settle-coins-line is-ai';
+        coinsLineEl.textContent = '🤖 AI 练牌局 · 不计猫猫币（联机对战赢取 🪙）';
+      } else if (reason === 'COOLDOWN' || reason === 'ROOM_COOLDOWN') {
+        coinsLineEl.className = 'settle-coins-line is-warn';
+        coinsLineEl.textContent = '⏱️ 结算间隔过短，本局不计猫猫币 · 余额 ' + balStr;
+      } else if (reason === 'DAILY_CAP') {
+        coinsLineEl.className = 'settle-coins-line is-warn';
+        coinsLineEl.textContent = '🌟 今日净赢已达 15,000 上限 · 余额 ' + balStr;
+      } else if (reason === 'SAME_IP_CAP') {
+        coinsLineEl.className = 'settle-coins-line is-warn';
+        coinsLineEl.textContent = '🏠 同网络今日赢币次数已达上限 · 余额 ' + balStr;
+      } else {
+        coinsLineEl.className = 'settle-coins-line ' + (delta > 0 ? 'is-gain' : delta < 0 ? 'is-loss' : 'is-even');
+        coinsLineEl.textContent = '🪙 ' + formatSignedCoins(delta) + ' 猫猫币 · 余额 ' + balStr;
+      }
     }
 
     if (S.lbLastSubmit.ok) {
       banner.classList.add('is-online');
       var rankVal = S.lbLastSubmit.global_rank || (S.lbLastSubmit.me && (S.lbLastSubmit.me.rank || S.lbLastSubmit.me.global_rank)) || '-';
       var totalTxt = S.lbLastSubmit.total_players > 0 ? ' · 共 ' + S.lbLastSubmit.total_players + ' 位雀神猫' : '';
-      textEl.textContent = '🏆 全服第 ' + rankVal + ' 名' + totalTxt;
+      textEl.textContent = '🏆 全服第 ' + rankVal + ' 名' + totalTxt + ((reason === 'AI_PRACTICE' || !S.lbLastSubmit.isOnline) ? (' · 余额 ' + balStr) : '');
       return;
     }
 
     banner.classList.remove('is-online');
     var fanNote = S.stats.bestFan > 0 ? ' · 最高 ' + S.stats.bestFan + '番' : '';
-    textEl.textContent = '🐾 离线本地估算已保存 · 累计 ' + (S.stats.wins || 0) + '胜/' + (S.stats.games || 0) + '局' + fanNote;
+    if (!S.lbLastSubmit.isOnline || reason === 'AI_PRACTICE') {
+      textEl.textContent = '🐾 练习战绩已保存 · 余额 ' + balStr + ' · ' + (S.stats.wins || 0) + '胜/' + (S.stats.games || 0) + '局' + fanNote;
+    } else {
+      textEl.textContent = '🐾 离线本地估算已保存 · 累计 ' + (S.stats.wins || 0) + '胜/' + (S.stats.games || 0) + '局' + fanNote;
+    }
   }
 
   // ========================================================================= Unified Action Router (Human Local or Guest Wire)
@@ -4304,6 +4452,16 @@
     if (headExtra) {
       headExtra.textContent = S.lbGlobal ? '胜局 / 连胜' : '最高番 / 自摸';
     }
+    var lbHeaderWrap = document.querySelector('#lb-modal .lb-header-title-wrap');
+    if (lbHeaderWrap) {
+      var ruleHint = $('lb-rule-hint');
+      if (!ruleHint) {
+        ruleHint = el('p', 'lb-rule-hint', '');
+        ruleHint.id = 'lb-rule-hint';
+        lbHeaderWrap.appendChild(ruleHint);
+      }
+      ruleHint.textContent = '🪙 联机对战结算猫猫币 · AI 练牌不计币 · 跌破 1,000 可领救济金';
+    }
   }
 
   function renderLeaderboardMeBar(res, mode, scope, isGlobal) {
@@ -4430,7 +4588,7 @@
         var empty = el('div', 'lb-empty-state');
         empty.appendChild(el('div', 'lb-empty-icon', isGlobal ? '🪙' : '🀄'));
         empty.appendChild(el('div', 'lb-empty-title', isGlobal ? '全服猫猫币总榜暂无上榜记录' : ('《' + modeName + '》暂无上榜雀神猫')));
-        empty.appendChild(el('div', 'lb-empty-sub', '完成一局即可赢取猫猫币率先登顶，快来开牌冲榜喵~'));
+        empty.appendChild(el('div', 'lb-empty-sub', '完成一局联机对战即可赢取猫猫币率先登顶，快来开牌冲榜喵~'));
         listEl.appendChild(empty);
       } else {
         var myId = getPlayerId();
