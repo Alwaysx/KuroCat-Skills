@@ -59,16 +59,34 @@
   padding: 0;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--cream-bg-mid);
   color: var(--cocoa-dark);
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+.hud-btn,
+.mode-picker-pill,
+.mj-tile-hand,
+.call-btn,
+.mini-tool-btn,
+.autoplay-toggle-pill,
+.autoplay-cancel-btn,
+.strip-btn,
+.ting-pill {
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -4074,5 +4092,461 @@ html, body {
   }
   .mp-count {
     display: none;
+  }
+}
+
+/* ========================================================= Mobile Landscape Compact (Android ~780-915x360-420px) */
+@media (max-height: 480px) {
+  :root {
+    --hand-w: 34px;
+    --hand-h: 47px;
+    --river-w: 16px;
+    --river-h: 22px;
+    --meld-w: 22px;
+    --meld-h: 31px;
+  }
+
+  .top-bar {
+    min-height: 32px;
+    height: 32px;
+    margin: 2px 6px 1px;
+    padding: 2px 7px 2px;
+    gap: 4px;
+    border-width: 1.5px;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+      0 2px 0 #de9c3a;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .top-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .top-left,
+  .top-center,
+  .top-right {
+    gap: 3.5px;
+    flex-shrink: 0;
+  }
+
+  .brand-tile-icon {
+    width: 16px;
+    height: 20px;
+    font-size: 10.5px;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 #ffffff, 0 1.5px 0 #65c9aa;
+  }
+
+  .brand-title {
+    font-size: 11.5px;
+  }
+
+  .mode-picker-pill {
+    padding: 2px 6px 2px 5px;
+    gap: 3px;
+    border-width: 1.5px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1.5px 0 #d48216;
+  }
+
+  .mp-icon {
+    font-size: 11px;
+  }
+
+  .mp-label {
+    font-size: 10px;
+  }
+
+  .mp-count,
+  .record-chip,
+  .hud-ai-fallback-chip {
+    display: none;
+  }
+
+  .room-pill {
+    padding: 2px 6px;
+    font-size: 9.5px;
+    gap: 3px;
+  }
+
+  .room-dot {
+    width: 5.5px;
+    height: 5.5px;
+  }
+
+  .coins-pill {
+    padding: 2px 6px 2px 5px;
+    font-size: 10px;
+    gap: 2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1.5px 0 #cf881c;
+  }
+
+  .hud-btn {
+    padding: 2px 6.5px;
+    font-size: 10px;
+    border-width: 1.3px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1.5px 0 rgba(164, 108, 32, 0.45);
+  }
+
+  .hud-icon-btn {
+    padding: 2px 5.5px;
+    font-size: 11px;
+  }
+
+  .room-strip {
+    min-height: 22px;
+    margin: 1px 8px 0;
+    padding: 1px 8px;
+    font-size: 9.5px;
+  }
+
+  .parlor-frame {
+    padding: 2px 6px 4px;
+  }
+
+  .pudding-bezel {
+    padding: 5px;
+    border-radius: 16px;
+    border-width: 1.5px;
+    box-shadow:
+      inset 0 2px 3px rgba(255, 255, 255, 0.82),
+      0 3px 0 var(--pudding-lip),
+      0 6px 14px rgba(186, 118, 30, 0.18);
+  }
+
+  .felt-table {
+    border-radius: 12px;
+    border-width: 1.5px;
+    grid-template-rows: 42px 1fr 86px;
+    grid-template-columns: 84px 1fr 84px;
+  }
+
+  .felt-table::before {
+    inset: 4px;
+    border-radius: 9px;
+    border-width: 1.5px;
+  }
+
+  .mode-table-widget {
+    top: 4px;
+    left: 6px;
+  }
+
+  .mtw-pill {
+    padding: 2px 6px;
+    font-size: 8.5px;
+  }
+
+  .seat-top-area {
+    padding: 2px 10px 0;
+    gap: 8px;
+  }
+
+  .seat-left-area {
+    padding: 2px 1px 2px 6px;
+    gap: 3px;
+  }
+
+  .seat-right-area {
+    padding: 2px 6px 2px 1px;
+    gap: 3px;
+  }
+
+  .seat-bottom-area {
+    padding: 0 10px 3px;
+    gap: 3px;
+    overflow: visible;
+  }
+
+  .cat-seat-card {
+    gap: 5px;
+    padding: 1px 4px 1px 2px;
+  }
+
+  .cat-seat-vertical {
+    width: 58px;
+    gap: 2px;
+    padding: 1px;
+  }
+
+  .cat-avatar-shell {
+    width: 28px;
+    height: 28px;
+  }
+
+  .cat-seat-vertical .cat-avatar-shell {
+    width: 32px;
+    height: 32px;
+  }
+
+  .cat-seat-self .cat-avatar-shell {
+    width: 26px;
+    height: 26px;
+  }
+
+  .seat-wind-chip {
+    width: 14px;
+    height: 14px;
+    font-size: 8px;
+    bottom: -2px;
+    left: -3px;
+  }
+
+  .cat-name-row {
+    padding: 1px 6px;
+    max-width: 78px;
+    box-shadow: 0 1.5px 0 rgba(120, 62, 62, 0.35);
+  }
+
+  .cat-seat-vertical .cat-name-row {
+    max-width: 58px;
+    padding: 1px 5px;
+  }
+
+  .cat-name {
+    font-size: 9px;
+  }
+
+  .cat-score {
+    font-size: 8.5px;
+    padding: 0.5px 4.5px;
+  }
+
+  .tag-pill {
+    font-size: 8px;
+    padding: 1px 4px;
+  }
+
+  .tile-back-top {
+    width: 13px;
+    height: 18px;
+    border-radius: 3px;
+    box-shadow: 0 2px 0 #f2e8d5;
+  }
+
+  .tile-back-side {
+    width: 15px;
+    height: 7px;
+    border-radius: 2.5px;
+  }
+
+  .mj-tile-opp-meld {
+    width: 16px;
+    height: 22px;
+  }
+
+  .center-arena {
+    gap: 3px;
+    padding: 1px 2px;
+  }
+
+  .table-compass {
+    width: 90px;
+    height: 62px;
+    border-radius: 15px;
+    border-width: 2px;
+    box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.94), 0 3px 0 #dda041;
+  }
+
+  .compass-wind {
+    font-size: 8.5px;
+    padding: 0.5px 4.5px;
+  }
+
+  .cw-top { top: -7px; }
+  .cw-bottom { bottom: -7px; }
+  .cw-left { left: -9px; }
+  .cw-right { right: -9px; }
+
+  .compass-round {
+    font-size: 8.5px;
+  }
+
+  .compass-wall-label {
+    font-size: 8.5px;
+  }
+
+  .compass-wall-num {
+    font-size: 14.5px;
+  }
+
+  .compass-turn-hint {
+    font-size: 8.5px;
+    padding: 0.5px 5px;
+    max-width: 78px;
+  }
+
+  .river {
+    gap: 2px;
+  }
+
+  .river-top,
+  .river-bottom {
+    grid-template-columns: repeat(10, var(--river-w));
+    padding: 2px 2px;
+  }
+
+  .river-left,
+  .river-right {
+    grid-template-columns: repeat(5, var(--river-w));
+    padding: 2px 5px;
+  }
+
+  .mj-tile-river {
+    border-radius: 3.5px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1.5px 0 var(--ivory-lip),
+      0 2.5px 0 var(--tile-mint-2);
+  }
+
+  .bottom-controls-row {
+    height: 28px;
+    padding: 0;
+    gap: 4px;
+  }
+
+  .bottom-left-tools,
+  .bottom-right-actions {
+    gap: 4px;
+  }
+
+  .mini-tool-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .turn-clock-pill {
+    padding: 2px 7px 2px 6px;
+    font-size: 10px;
+    gap: 2.5px;
+    border-width: 1.5px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1.5px 0 #d48c20;
+  }
+
+  .turn-clock-icon {
+    font-size: 10px;
+  }
+
+  .turn-clock-sec {
+    min-width: 19px;
+  }
+
+  .turn-status-pill {
+    padding: 2.5px 7px;
+    font-size: 9.5px;
+    max-width: 160px;
+  }
+
+  .autoplay-toggle-pill {
+    padding: 2.5px 7px;
+    font-size: 9.5px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1.5px 0 #5397dc;
+  }
+
+  .autoplay-banner {
+    padding: 2px 4px 2px 7px;
+    font-size: 9.5px;
+    gap: 3px;
+  }
+
+  .autoplay-cancel-btn {
+    padding: 1.5px 6px;
+    font-size: 9px;
+  }
+
+  .call-bar {
+    gap: 4px;
+  }
+
+  .call-btn {
+    padding: 3px 9px;
+    font-size: 11px;
+  }
+
+  .hand-stage {
+    padding-bottom: 2px;
+    gap: 6px;
+  }
+
+  .self-hand {
+    gap: 2px;
+  }
+
+  .mj-tile-hand {
+    border-radius: 6px;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+      0 2px 0 var(--ivory-lip),
+      0 4px 0 var(--tile-mint-2),
+      0 5px 7px rgba(62, 122, 102, 0.2);
+  }
+
+  .mj-tile-hand:hover {
+    transform: translateY(-4px);
+  }
+
+  .mj-tile-hand.is-selected {
+    transform: translateY(-9px);
+  }
+
+  .mj-tile-hand.is-drawn {
+    margin-left: 9px;
+  }
+
+  .dingque-overlay {
+    top: 42px;
+    left: 76px;
+    right: 76px;
+    bottom: 84px;
+  }
+
+  .dingque-card {
+    padding: 10px 14px;
+    border-radius: 16px;
+  }
+
+  .dingque-title {
+    font-size: 13px;
+  }
+
+  .dingque-sub {
+    font-size: 10px;
+  }
+
+  .modal-card {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-height: 380px) {
+  :root {
+    --hand-w: 32px;
+    --hand-h: 44px;
+    --river-w: 15px;
+    --river-h: 20px;
+    --meld-w: 20px;
+    --meld-h: 28px;
+  }
+
+  .felt-table {
+    grid-template-rows: 38px 1fr 80px;
+    grid-template-columns: 78px 1fr 78px;
+  }
+
+  .table-compass {
+    width: 84px;
+    height: 56px;
+  }
+
+  .compass-wall-num {
+    font-size: 13.5px;
+  }
+
+  .dingque-overlay {
+    top: 38px;
+    bottom: 78px;
   }
 }

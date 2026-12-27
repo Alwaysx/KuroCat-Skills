@@ -3063,7 +3063,8 @@
         cols[rankToCol[rk]].push(sorted[si]);
       }
       var colCount = cols.length;
-      var cardW = trayW < 520 ? 54 : 68;
+      var isShortVp = (window.innerHeight || 680) <= 480;
+      var cardW = isShortVp ? ((window.innerHeight || 680) <= 385 ? 46 : 50) : trayW < 520 ? 54 : 68;
       var cardH = Math.round(cardW * 1.42);
       var maxColStep = Math.round(cardW * 0.88);
       var minColStep = Math.round(cardW * 0.44);
@@ -3072,7 +3073,9 @@
           ? 0
           : Math.max(minColStep, Math.min(maxColStep, Math.floor((trayW - cardW) / (colCount - 1))));
       var totalW = colCount <= 1 ? cardW : colStep * (colCount - 1) + cardW;
-      var vStep = Math.max(18, Math.round(cardH * 0.24));
+      var vStep = isShortVp
+        ? Math.max(11, Math.round(cardH * 0.19))
+        : Math.max(18, Math.round(cardH * 0.24));
       var tallest = 1;
       for (var ci = 0; ci < cols.length; ci++) {
         if (cols[ci].length > tallest) tallest = cols[ci].length;
@@ -3096,7 +3099,14 @@
     }
 
     // Mode 2: Fan layout with guaranteed minimum exposed index strip (auto-splits into 2 crisp staggered rows on narrow viewports!)
-    var wideCardW = trayW >= 720 ? 74 : trayW >= 540 ? 64 : 58;
+    var isShortFanVp = (window.innerHeight || 680) <= 480;
+    var wideCardW = isShortFanVp
+      ? ((window.innerHeight || 680) <= 385 ? 48 : 52)
+      : trayW >= 720
+        ? 74
+        : trayW >= 540
+          ? 64
+          : 58;
     var minExposedStep = Math.ceil(wideCardW * 0.41); // >= 24..31px so rank "10"/"K"/"Q" + suit SVG are 100% unclipped!
     var singleRowStep =
       sorted.length <= 1 ? wideCardW : Math.floor((trayW - wideCardW) / (sorted.length - 1));
@@ -3652,7 +3662,13 @@
     else delete ui.selected[cardId];
     playSfx('flick');
     renderActionButtons();
-    renderHandTray();
+    // Toggle selection class in-place so active touch pointers keep capture during swipe-select!
+    var existing = dom.handFan.querySelector('.ddz-card[data-card-id="' + cardId + '"]');
+    if (existing) {
+      existing.classList.toggle('selected', Boolean(val));
+    } else {
+      renderHandTray();
+    }
   }
 
   function handleHintClick() {
@@ -3698,26 +3714,56 @@
     if (!cardEl) return;
     var cid = cardEl.dataset.cardId;
     if (!cid) return;
+    if (ev.pointerType === 'touch') {
+      ev.preventDefault();
+    }
     onManualPlayerAction(false);
     ui.dragActive = true;
+    ui.dragPointerId = ev.pointerId;
+    ui.dragLastCardId = cid;
     ui.dragSelectState = !ui.selected[cid];
     setCardSelected(cid, ui.dragSelectState);
   });
 
-  dom.handFan.addEventListener('pointerover', function (ev) {
-    if (!ui.dragActive || net.isSpectator) return;
-    var cardEl = ev.target.closest('.ddz-card');
+  function applyDragSelectAtCard(cardEl) {
     if (!cardEl) return;
     var cid = cardEl.dataset.cardId;
-    if (!cid) return;
+    if (!cid || cid === ui.dragLastCardId) return;
+    ui.dragLastCardId = cid;
     if (Boolean(ui.selected[cid]) !== ui.dragSelectState) {
       setCardSelected(cid, ui.dragSelectState);
     }
+  }
+
+  dom.handFan.addEventListener('pointerover', function (ev) {
+    if (!ui.dragActive || net.isSpectator) return;
+    if (ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    applyDragSelectAtCard(ev.target.closest('.ddz-card'));
   });
 
-  window.addEventListener('pointerup', function () {
-    ui.dragActive = false;
+  window.addEventListener('pointermove', function (ev) {
+    if (!ui.dragActive || net.isSpectator) return;
+    if (ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    if (ev.pointerType === 'touch') {
+      ev.preventDefault();
+    }
+    var hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    var cardEl = hit && hit.closest ? hit.closest('.ddz-card') : null;
+    if (cardEl && dom.handFan.contains(cardEl)) {
+      applyDragSelectAtCard(cardEl);
+    }
   });
+
+  function endHandDrag(ev) {
+    if (!ui.dragActive) return;
+    if (ev && ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    ui.dragActive = false;
+    ui.dragPointerId = null;
+    ui.dragLastCardId = null;
+  }
+
+  window.addEventListener('pointerup', endHandDrag);
+  window.addEventListener('pointercancel', endHandDrag);
 
   dom.handTray.addEventListener('contextmenu', function (ev) {
     ev.preventDefault();

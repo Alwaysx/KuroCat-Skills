@@ -2792,14 +2792,22 @@
     }
 
     // Dynamic responsive sizing so all columns & vertical stacks NEVER clip or scroll
+    var isShortVp = (window.innerHeight || 700) <= 480;
     var trayRect = dom.handTray.getBoundingClientRect();
-    var availW = Math.max(320, (trayRect.width || 940) - 22);
-    var availH = Math.max(148, (trayRect.height || 196) - 14);
+    var availW = Math.max(320, (trayRect.width || 940) - (isShortVp ? 14 : 22));
+    var availH = Math.max(
+      isShortVp ? 92 : 148,
+      (trayRect.height || (isShortVp ? 108 : 196)) - (isShortVp ? 8 : 14),
+    );
     var colCount = columns.length;
-    var gap = colCount >= 14 ? 3 : colCount >= 12 ? 4 : 5;
+    var gap = isShortVp
+      ? (colCount >= 13 ? 2 : 3)
+      : (colCount >= 14 ? 3 : colCount >= 12 ? 4 : 5);
     var cardW = Math.floor((availW - (colCount - 1) * gap) / colCount);
-    cardW = Math.max(42, Math.min(58, cardW));
-    var cardH = availH < 170 ? 64 : 74;
+    cardW = Math.max(isShortVp ? 36 : 42, Math.min(isShortVp ? 48 : 58, cardW));
+    var cardH = isShortVp
+      ? (availH < 118 ? 44 : 48)
+      : (availH < 170 ? 64 : 74);
 
     container.style.setProperty('--card-w', cardW + 'px');
     container.style.setProperty('--card-h', cardH + 'px');
@@ -2827,14 +2835,17 @@
           });
         })(col.cards);
         colEl.appendChild(badgeBtn);
-        badgeHeight = 22;
+        badgeHeight = isShortVp ? 14 : 22;
       }
 
       // Vertical stack step calculation guarantees even 8-card bomb fits inside tray height
       var n = col.cards.length;
-      var maxStackH = Math.max(cardH, availH - badgeHeight - 14); // 14px headroom for selected lift
-      var step = n <= 1 ? 0 : Math.min(24, Math.floor((maxStackH - cardH) / (n - 1)));
-      if (n > 1 && step < 11) step = 11;
+      var liftHeadroom = isShortVp ? 6 : 14;
+      var maxStackH = Math.max(cardH, availH - badgeHeight - liftHeadroom);
+      var maxStep = isShortVp ? 16 : 24;
+      var minStep = isShortVp ? 10 : 11;
+      var step = n <= 1 ? 0 : Math.min(maxStep, Math.floor((maxStackH - cardH) / (n - 1)));
+      if (n > 1 && step < minStep) step = minStep;
       var stackH = cardH + (n - 1) * step;
 
       var stackEl = document.createElement('div');
@@ -3946,7 +3957,13 @@
     else delete ui.selected[cardId];
     playSfx('flick');
     renderActionButtons();
-    renderHandTray();
+    // Toggle selection class in-place so active touch pointers keep capture during swipe-select!
+    var existing = dom.handColumns.querySelector('.gd-card[data-card-id="' + cardId + '"]');
+    if (existing) {
+      existing.classList.toggle('is-selected', Boolean(val));
+    } else {
+      renderHandTray();
+    }
   }
 
   function toggleColumnSelection(colCards) {
@@ -4054,25 +4071,55 @@
     if (!cardEl) return;
     var cardId = cardEl.dataset.cardId;
     if (!cardId) return;
+    if (ev.pointerType === 'touch') {
+      ev.preventDefault();
+    }
     ui.dragActive = true;
+    ui.dragPointerId = ev.pointerId;
+    ui.dragLastCardId = cardId;
     ui.dragSelectState = !ui.selected[cardId];
     setCardSelected(cardId, ui.dragSelectState);
   });
 
-  dom.handColumns.addEventListener('pointerover', function (ev) {
-    if (!ui.dragActive || match.phase !== 'play') return;
-    var cardEl = ev.target.closest('.gd-card');
+  function applyGuandanDragSelectAtCard(cardEl) {
     if (!cardEl) return;
     var cardId = cardEl.dataset.cardId;
-    if (!cardId) return;
+    if (!cardId || cardId === ui.dragLastCardId) return;
+    ui.dragLastCardId = cardId;
     if (Boolean(ui.selected[cardId]) !== ui.dragSelectState) {
       setCardSelected(cardId, ui.dragSelectState);
     }
+  }
+
+  dom.handColumns.addEventListener('pointerover', function (ev) {
+    if (!ui.dragActive || match.phase !== 'play') return;
+    if (ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    applyGuandanDragSelectAtCard(ev.target.closest('.gd-card'));
   });
 
-  window.addEventListener('pointerup', function () {
-    ui.dragActive = false;
+  window.addEventListener('pointermove', function (ev) {
+    if (!ui.dragActive || match.phase !== 'play') return;
+    if (ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    if (ev.pointerType === 'touch') {
+      ev.preventDefault();
+    }
+    var hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    var cardEl = hit && hit.closest ? hit.closest('.gd-card') : null;
+    if (cardEl && dom.handColumns.contains(cardEl)) {
+      applyGuandanDragSelectAtCard(cardEl);
+    }
   });
+
+  function endGuandanHandDrag(ev) {
+    if (!ui.dragActive) return;
+    if (ev && ui.dragPointerId != null && ev.pointerId !== ui.dragPointerId) return;
+    ui.dragActive = false;
+    ui.dragPointerId = null;
+    ui.dragLastCardId = null;
+  }
+
+  window.addEventListener('pointerup', endGuandanHandDrag);
+  window.addEventListener('pointercancel', endGuandanHandDrag);
 
   dom.handTray.addEventListener('contextmenu', function (ev) {
     ev.preventDefault();

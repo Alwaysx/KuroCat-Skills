@@ -19,7 +19,8 @@
   "platforms": [
     "windows",
     "macos",
-    "linux"
+    "linux",
+    "android"
   ],
   "offlineOnly": false,
   "permissions": [

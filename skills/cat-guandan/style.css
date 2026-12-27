@@ -54,6 +54,8 @@
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 html,
@@ -63,10 +65,25 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-cream-mid);
   color: var(--ink-cocoa);
   font-family: "PingFang SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+button,
+.gd-btn,
+.gd-top-pill,
+.gd-candy-circle,
+.gd-emote-btn,
+.gd-col-badge,
+.gd-coin-pill,
+.gd-relief-btn,
+.gd-strip-btn {
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -2071,6 +2088,7 @@ body {
   gap: 5px;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 .gd-col {
@@ -3248,4 +3266,328 @@ body {
   .gd-lb-table-head,
   .gd-lb-row { grid-template-columns: 38px minmax(110px, 1.25fr) 86px 96px minmax(92px, 1.05fr); gap: 4px; }
   .gd-lb-my-content { grid-template-columns: 52px minmax(100px, 1.2fr) 86px 96px minmax(92px, 1.05fr); gap: 4px; }
+}
+
+/* =========================================================================
+ * MOBILE LANDSCAPE COMPACT LAYOUT (Android phones ~780-915x360-420px)
+ * ========================================================================= */
+@media (max-height: 480px) {
+  .gd-topbar {
+    min-height: 36px;
+    height: 36px;
+    padding: 2px 8px 1px;
+    gap: 4px;
+  }
+  .gd-topbar-left,
+  .gd-topbar-center,
+  .gd-topbar-right {
+    gap: 4px;
+  }
+  .gd-room-pill,
+  .gd-ai-fallback-chip,
+  .gd-round-tag {
+    display: none;
+  }
+  .gd-top-pill,
+  .gd-top-pill.match,
+  .gd-top-pill.tribute,
+  .gd-coin-pill,
+  .gd-relief-btn {
+    padding: 2px 6.5px;
+    font-size: 9.5px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 1.5px 0 rgba(196, 128, 32, 0.55);
+  }
+  .gd-coin-ico {
+    font-size: 10.5px;
+  }
+  .gd-pudding-banner {
+    margin-left: 6px;
+    padding: 2px 8px 2px 6px;
+    gap: 5px;
+    border-width: 2px;
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, 0.94),
+      0 2px 0 #d58c30;
+  }
+  .gd-wild-star-badge {
+    width: 34px;
+    height: 32px;
+    margin: -5px 0 -5px -9px;
+  }
+  .gd-star-label {
+    font-size: 7px;
+    margin-top: 1px;
+  }
+  .gd-wild-tag {
+    font-size: 10.5px;
+  }
+  .gd-brand-title {
+    font-size: 12px;
+  }
+  .gd-score-pill {
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+  .gd-candy-circle {
+    width: 26px;
+    height: 26px;
+    border-width: 1.5px;
+    box-shadow: 0 2px 0 rgba(124, 78, 28, 0.35);
+  }
+  .gd-candy-icon {
+    width: 13px;
+    height: 13px;
+    margin-bottom: 2px;
+  }
+  .gd-candy-icon svg {
+    width: 12px;
+    height: 12px;
+  }
+  .gd-candy-cap {
+    font-size: 7.5px;
+    padding: 0 3.5px;
+    bottom: -4px;
+  }
+  .gd-room-strip {
+    min-height: 22px;
+    margin: 0 10px 2px;
+    padding: 1px 8px;
+    font-size: 10px;
+  }
+  .gd-table-shell {
+    margin: 1px 8px 2px;
+    padding: 6px;
+    border-radius: 22px;
+    border-width: 2px;
+    box-shadow:
+      inset 0 2px 3px rgba(255, 255, 255, 0.82),
+      0 3px 0 var(--pudding-lip),
+      0 8px 16px rgba(173, 108, 34, 0.18);
+  }
+  .gd-felt-surface {
+    inset: 5px;
+    border-radius: 16px;
+  }
+  .gd-wm-cats {
+    width: 220px;
+    height: 62px;
+  }
+  .gd-seat-top {
+    top: 2px;
+  }
+  .gd-seat-left {
+    left: 6px;
+    top: 46%;
+  }
+  .gd-seat-right {
+    right: 6px;
+    top: 46%;
+  }
+  .gd-seat-unit.vertical {
+    width: 78px;
+  }
+  .gd-avatar-wrap {
+    width: 36px;
+    height: 36px;
+  }
+  .gd-avatar-wrap.self-wrap {
+    width: 34px;
+    height: 34px;
+  }
+  .gd-ribbon {
+    padding: 1.5px 7px;
+    font-size: 9.5px;
+    gap: 2px;
+  }
+  .gd-cardback-fan.top-fan,
+  .gd-cardback-fan.side-fan {
+    display: none;
+  }
+  .gd-played-top {
+    top: 44px;
+  }
+  .gd-played-left {
+    left: 90px;
+  }
+  .gd-played-right {
+    right: 90px;
+  }
+  .gd-played-bottom {
+    bottom: 2px;
+  }
+  .gd-mini-card {
+    width: 28px;
+    height: 39px;
+    margin-left: -11px;
+    padding: 2px 3px;
+    border-radius: 6px;
+  }
+  .gd-mini-idx {
+    font-size: 9.5px;
+  }
+  .gd-mini-suit-big {
+    font-size: 14px;
+    margin-bottom: 1px;
+  }
+  .gd-played-label {
+    font-size: 9.5px;
+    padding: 1px 7px;
+  }
+  .gd-pass-chip {
+    padding: 2.5px 10px;
+    font-size: 10.5px;
+  }
+  .gd-center-hub {
+    top: 56%;
+    gap: 4px;
+  }
+  .gd-app.has-auto-banner .gd-center-hub {
+    top: 48%;
+  }
+  .gd-app.has-auto-banner .gd-played-bottom {
+    bottom: 28px;
+  }
+  .gd-turn-banner {
+    padding: 3px 10px;
+    font-size: 10.5px;
+    max-width: 230px;
+  }
+  .gd-turn-clock {
+    padding: 2.5px 8px;
+    font-size: 10.5px;
+    border-width: 1.5px;
+  }
+  .gd-clock-ico {
+    font-size: 10.5px;
+  }
+  .gd-clock-sec {
+    min-width: 20px;
+  }
+  .gd-tribute-bar {
+    padding: 5px 10px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .gd-tribute-msg {
+    font-size: 10.5px;
+  }
+  .gd-vfx-banner {
+    padding: 6px 18px;
+    gap: 5px;
+  }
+  .gd-vfx-icon {
+    font-size: 18px;
+  }
+  .gd-vfx-text {
+    font-size: 16px;
+  }
+  .gd-action-dock {
+    height: 36px;
+    padding: 0 10px 2px;
+    gap: 5px;
+  }
+  .gd-dock-left {
+    flex: 0 0 88px;
+  }
+  .gd-dock-right,
+  .gd-emotes,
+  .gd-stats-mini {
+    display: none;
+  }
+  .gd-dock-center {
+    gap: 5px;
+  }
+  .gd-self-badge {
+    margin-top: -12px;
+    margin-left: 2px;
+  }
+  .gd-ribbon.self-ribbon {
+    margin-top: -8px;
+    padding: 1.5px 7px;
+  }
+  .gd-auto-banner {
+    padding: 2px 6px 2px 9px;
+    font-size: 10px;
+    bottom: calc(100% + 1px);
+  }
+  .gd-auto-cancel-btn {
+    padding: 1.5px 7px;
+    font-size: 9.5px;
+  }
+  .gd-btn {
+    padding: 4px 11px;
+    font-size: 11.5px;
+    border-width: 1.6px;
+    box-shadow: 0 2.5px 0 rgba(124, 78, 28, 0.32);
+  }
+  .gd-btn.util {
+    padding: 4px 7.5px;
+    font-size: 10.5px;
+  }
+  .gd-hand-tray {
+    height: 120px;
+    padding: 2px 8px 4px;
+  }
+  .gd-col-badge {
+    margin-bottom: 1.5px;
+    padding: 0.5px 5px;
+    font-size: 8px;
+  }
+  .gd-card {
+    padding: 1.5px 3px;
+    border-radius: 6px;
+  }
+  .gd-card.is-selected {
+    transform: translateY(-5px);
+  }
+  .gd-card-corner {
+    font-size: 10.5px;
+    gap: 1px;
+  }
+  .gd-card-corner.joker {
+    font-size: 9px;
+  }
+  .gd-card-suit-sm {
+    font-size: 9px;
+  }
+  .gd-card-gem {
+    font-size: 7px;
+    padding: 0.5px 3px;
+  }
+  .gd-card-center {
+    font-size: 14.5px;
+    margin-bottom: 1px;
+  }
+  .gd-card-center.joker {
+    font-size: 14px;
+  }
+  .gd-card-foot-idx {
+    display: none;
+  }
+  .gd-modal-card {
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  .gd-lb-list {
+    max-height: 150px;
+  }
+}
+
+@media (max-height: 380px) {
+  .gd-hand-tray {
+    height: 112px;
+    padding: 1px 6px 3px;
+  }
+  .gd-played-top {
+    top: 40px;
+  }
+  .gd-mini-card {
+    width: 25px;
+    height: 35px;
+    margin-left: -10px;
+  }
+  .gd-avatar-wrap {
+    width: 32px;
+    height: 32px;
+  }
 }
